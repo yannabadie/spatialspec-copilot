@@ -1,0 +1,151 @@
+=== B1 bedroom move — 2026-12-17T23:23:28Z
+APK SHA-256: 816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc
+scene: bedroom_day
+PICO CLI camera pose track (headless equivalent of hold A ~2.95 s then S ~1.16 s = 3.3 m left, 1.3 m back at 1.12 m/s, facing forward):
+{
+  "tool_name": "camera.move",
+  "tool_status": "SUCCESS",
+  "summary": "Camera plan completed.",
+  "data": {
+    "success": true,
+    "workerPid": 79752,
+    "streamPid": 79782,
+    "pose": {
+      "position": [
+        -3.3,
+        0,
+        0.5
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "originalPose": {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "injected": true,
+    "optics": {
+      "id": "emulator-104x71.5-spatial-full-v2",
+      "horizontalFovDegrees": 104,
+      "verticalFovDegrees": 71.5,
+      "viewportLayout": "full",
+      "viewportRotation": "none",
+      "source": "device-profile",
+      "deviceType": "emulator"
+    },
+    "recording": false,
+    "corrections": 0,
+    "results": [
+      {
+        "kind": "move",
+        "before": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "pose": {
+          "position": [
+            -3.3,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "durationMs": 510
+      },
+      {
+        "kind": "move",
+        "before": {
+          "position": [
+            -3.3,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "pose": {
+          "position": [
+            -3.3,
+            0,
+            0.5
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "durationMs": 507
+      }
+    ]
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}
+
+--- final backing move (same run): pose[-3.3,0,1.3], yaw 0° ---
+{
+  "pose": {
+    "position": [
+      -3.3,
+      0,
+      1.3
+    ],
+    "rotation": [
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "originalPose": {
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "success": true
+}

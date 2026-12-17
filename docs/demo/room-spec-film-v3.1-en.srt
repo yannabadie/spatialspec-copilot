@@ -1,0 +1,179 @@
+1
+00:00:01,250 --> 00:00:05,530
+Same part. Three rooms. Three answers.
+
+2
+00:00:07,350 --> 00:00:11,109
+This is a docking assembly for spacecraft.
+
+3
+00:00:11,149 --> 00:00:15,180
+This is a coffee table, in the PICO Emulator.
+
+4
+00:00:15,220 --> 00:00:19,070
+In this app, the table is part of the spec.
+
+5
+00:00:19,560 --> 00:00:20,690
+First launch.
+
+6
+00:00:20,730 --> 00:00:25,280
+I tap Place it on my table, and allow scene access.
+
+7
+00:00:25,320 --> 00:00:29,330
+The app reads the room mesh, finds the table,
+
+8
+00:00:29,370 --> 00:00:33,110
+with its height, its size and its outline,
+
+9
+00:00:33,150 --> 00:00:35,720
+and seats the assembly on it.
+
+10
+00:00:36,210 --> 00:00:39,849
+The green line is the real edge of the table,
+
+11
+00:00:39,889 --> 00:00:41,730
+within two centimetres.
+
+12
+00:00:42,170 --> 00:00:43,607
+Now a diagnosis.
+
+13
+00:00:43,647 --> 00:00:48,130
+In case Alpha, two clearances break their limits.
+
+14
+00:00:48,170 --> 00:00:52,930
+The app computes a plan offline, shows every number,
+
+15
+00:00:52,970 --> 00:00:55,330
+and waits for my approval.
+
+16
+00:00:55,770 --> 00:00:58,786
+Then it checks that plan against the table.
+
+17
+00:00:58,826 --> 00:01:00,777
+On my coffee table, it fits.
+
+18
+00:01:00,817 --> 00:01:03,691
+In the museum room, the table is smaller;
+
+19
+00:01:03,731 --> 00:01:05,965
+when I make the assembly larger,
+
+20
+00:01:06,005 --> 00:01:08,027
+the same plan no longer fits.
+
+21
+00:01:08,067 --> 00:01:12,505
+The outline turns amber, and the app shortens the exploded view
+
+22
+00:01:12,545 --> 00:01:15,490
+to eighteen percent, to stay on the table.
+
+23
+00:01:15,980 --> 00:01:17,130
+No room left?
+
+24
+00:01:17,170 --> 00:01:21,434
+In the bedroom, the side table is even smaller.
+
+25
+00:01:21,474 --> 00:01:26,287
+It refuses, in red, and says by how many centimetres:
+
+26
+00:01:26,327 --> 00:01:27,660
+plus forty-two.
+
+27
+00:01:28,150 --> 00:01:30,584
+Case Beta fails differently,
+
+28
+00:01:30,624 --> 00:01:33,057
+so it gets a different plan.
+
+29
+00:01:33,097 --> 00:01:36,414
+Ask for a margin geometry cannot give:
+
+30
+00:01:36,454 --> 00:01:40,390
+infeasible, with the best value it can reach.
+
+31
+00:01:40,880 --> 00:01:42,283
+I change rooms.
+
+32
+00:01:42,323 --> 00:01:46,036
+The table is gone, and the app says so.
+
+33
+00:01:46,076 --> 00:01:48,345
+Back home, I scan again,
+
+34
+00:01:48,385 --> 00:01:51,520
+and the assembly is on its table.
+
+35
+00:01:52,010 --> 00:01:55,223
+I approve, and export a sign-off file
+
+36
+00:01:55,263 --> 00:01:59,970
+with the measurements, the room limits and every step.
+
+37
+00:02:00,460 --> 00:02:03,554
+AI agents built this with the PICO CLI.
+
+38
+00:02:03,594 --> 00:02:07,734
+Another agent compared screenshots to the room mesh,
+
+39
+00:02:07,774 --> 00:02:11,270
+and caught an error that green tests missed:
+
+40
+00:02:11,310 --> 00:02:14,806
+twenty-five point six centimetres too close.
+
+41
+00:02:14,846 --> 00:02:17,780
+After the fix: under two centimetres.
+
+42
+00:02:18,170 --> 00:02:23,350
+It runs offline, on PICO Emulator six point three point one,
+
+43
+00:02:23,390 --> 00:02:25,700
+with no headset tested yet.
+
+44
+00:02:25,740 --> 00:02:28,310
+Your room is part of the spec.
+
+45
+00:02:28,350 --> 00:02:30,050
+SpatialSpec Copilot.

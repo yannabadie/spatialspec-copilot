@@ -1,0 +1,16 @@
+--------- beginning of main
+12-18 00:18:00.725  3079  3079 I SpatialSpecStage: HMD_PROVIDER started=true support=SUPPORTED state=STARTED restartNonce=0
+12-18 00:18:00.810  3079  3079 I SpatialSpecStage: COORD_ROOT originId=1048576 contentLocalSpace=Entity {entityId = 100000, hashCode = 214268444}
+12-18 00:18:01.072  3079  3079 I SpatialSpecStage: HMD_POSE raw=(0.000,1.650,0.000) content=(0.000,1.650,-0.256) poseAvailable=true
+12-18 00:18:01.095  3079  3168 I SpatialSpecSurface: COORD_CONVERSION rootId=1048576 rawOriginContent=(0.000,0.000,-0.256) viewer=(0.000,1.650,-0.256) viewerPoseAvailable=true
+12-18 00:18:01.095  3079  3168 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=DENIED planeState=INITIALIZED meshState=INITIALIZED observedMs=373 calmMs=1500 maxWaitMs=15000 planes=0 meshes=0 tables=0 floors=0 other=0 tableCandidates=0 nearestTable=n/a m discovery=PERMISSION_REQUIRED runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=PERMISSION_DENIED
+12-18 00:18:01.095  3079  3168 I SpatialSpecSurface: SpatialSpecSurface DECISION source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableTopY=1.140 center=(-0.020,-1.400) size=(0.660,0.460) method=REFERENCE_TABLETOP detected=false discovery=PERMISSION_REQUIRED reason=PERMISSION_DENIED [spatialPlatform=true, emulator=true, perm=DENIED, permRequested=false, planeState=INITIALIZED, meshState=INITIALIZED, config=both, observedMs=373, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=0, meshes=0, tables=0, floors=0, other=0, nearestTable=n/a m, discovery=PERMISSION_REQUIRED, fallbackReason=PERMISSION_DENIED]
+12-18 00:18:01.098  3079  3079 I SpatialSpecStage: SURFACE_STATE mode=FLOATING_STAGE source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableY=1.14 center=(-0.02,-1.4) size=(0.66,0.46) pivotY=1.43 assemblyScale=1.0 discovery=PERMISSION_REQUIRED candidates=0 selectedCandidate=none rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=4 permission=NOT_REQUESTED fallbackReason=PERMISSION_DENIED
+12-18 00:18:01.238  3079  3079 I SpatialSpecStage: M4-STR-010: loaded native models/m4_str_010_collar.usdz
+12-18 00:18:01.414  3079  3079 I SpatialSpecStage: M4-FLD-104: loaded native models/m4_fld_104_core.usdz
+12-18 00:18:01.650  3079  3079 I SpatialSpecStage: M4-AVN-210: loaded native models/m4_avn_210_avionics.usdz
+12-18 00:18:01.786  3079  3079 I SpatialSpecStage: M4-THM-305: loaded native models/m4_thm_305_radiator.usdz
+12-18 00:18:01.940  3079  3079 I SpatialSpecStage: M4-OPT-402: loaded native models/m4_opt_402_lidar.usdz
+12-18 00:18:01.994  3079  3079 I SpatialSpecStage: ORBITAL-DOCK-M4 mesh pipeline ready: USDZ PBR 5/5
+12-18 00:18:02.354  3079  3079 I SpatialSpecStage: STAGE_USABLE_READY usdzParts=5 panels=6 guidanceArrow=true
+12-18 00:18:08.191  3079  3139 I SpatialSpecSurface: COORD_CONVERSION rootId=1048576 rawOriginContent=(0.000,0.000,-0.256) viewer=(0.000,1.650,-0.256) viewerPoseAvailable=true

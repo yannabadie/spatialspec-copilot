@@ -1,0 +1,9 @@
+Switched the PICO Emulator background to museum_day.
+$ pico-cli app install releases/SpatialSpec-Copilot-v1.0-release.apk --replace
+Installing releases/SpatialSpec-Copilot-v1.0-release.apk -> emulator-5554...
+Performing Streamed Install
+Success
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }

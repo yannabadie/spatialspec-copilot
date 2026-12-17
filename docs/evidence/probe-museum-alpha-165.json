@@ -1,0 +1,187 @@
+{
+  "schemaVersion": "1.0",
+  "assemblyId": "ORBITAL-DOCK-M4",
+  "assemblyTitle": "Modular Orbital Berthing & Avionics Coupler",
+  "exportedAtUtc": "2026-12-17T19:51:17Z",
+  "outputFile": "files/signoff_orbital_dock_m4.json",
+  "activeRevision": {
+    "id": "REV_A_BASELINE",
+    "shortCode": "REV A",
+    "badgeLabel": "Rev A — 2 Advisory"
+  },
+  "compliance": {
+    "status": "3/5 PASS (2 WARN)",
+    "signOffReady": false,
+    "passingParts": 3,
+    "warningParts": 2,
+    "totalParts": 5
+  },
+  "copilot": {
+    "mode": "OFFLINE_COMPUTED",
+    "executionMode": "OFFLINE_COMPUTED",
+    "badgeLabel": "OFFLINE · COMPUTED"
+  },
+  "roomPlan": {
+    "available": true,
+    "tableId": "PICO-MESH-888D6CB0",
+    "tableWidthMeters": 0.995,
+    "tableDepthMeters": 0.995,
+    "contourAvailable": true,
+    "requestedScale": 1.65,
+    "plannedScale": 1.65,
+    "requestedExplodePercent": 62,
+    "plannedExplodePercent": 18,
+    "maxFittingScale": 1.65,
+    "maxFittingExplodePercent": 18,
+    "overrunMeters": 0.157,
+    "overrunCentimeters": 15.7,
+    "fits": true,
+    "refused": false,
+    "changedScale": false,
+    "changedExplode": true,
+    "summary": "What this room changed · TABLE 1.00 × 1.00 m (contour): explode 62% → 18% to fit; max scale 1.65x, max explode 18%."
+  },
+  "revisionComparison": {
+    "revA": {
+      "label": "Rev A",
+      "passingParts": 3,
+      "warningParts": 2,
+      "totalParts": 5,
+      "criticalMargins": "-10.5 mm / -20.0 mm"
+    },
+    "revB": {
+      "label": "Rev B",
+      "passingParts": 5,
+      "warningParts": 0,
+      "totalParts": 5,
+      "criticalMargins": "+31.5 mm / +30.0 mm"
+    },
+    "marginEvolution": "Rev A (-10.5 / -20.0 mm) -> Rev B (+31.5 / +30.0 mm)",
+    "interfaceDeltas": [
+      {
+        "partId": "AVIONICS_BAY",
+        "partCode": "M4-AVN-210",
+        "constraintId": "CLR-AVN-01",
+        "constraintLabel": "HV Harness Bend Radius",
+        "requiredMm": 30.0,
+        "revAMeasuredMm": 19.5,
+        "revAMarginMm": -10.5,
+        "revAStatus": "WARNING",
+        "revBMeasuredMm": 61.5,
+        "revBMarginMm": 31.5,
+        "revBStatus": "PASS",
+        "marginGainMm": 42.0,
+        "mitigation": "Outboard -42 mm X / -18 mm Y avionics bracket & 90-deg backshell"
+      },
+      {
+        "partId": "LIDAR_DOME",
+        "partCode": "M4-OPT-402",
+        "constraintId": "CLR-OPT-01",
+        "constraintLabel": "Optical Baffle FOV Cone Margin",
+        "requiredMm": 25.0,
+        "revAMeasuredMm": 5.0,
+        "revAMarginMm": -20.0,
+        "revAStatus": "WARNING",
+        "revBMeasuredMm": 55.0,
+        "revBMarginMm": 30.0,
+        "revBStatus": "PASS",
+        "marginGainMm": 50.0,
+        "mitigation": "Axial +32 mm Y optical pedestal riser collar"
+      }
+    ]
+  },
+  "spatialState": {
+    "selectedPart": {
+      "id": "AVIONICS_BAY",
+      "code": "M4-AVN-210",
+      "label": "Avionics"
+    },
+    "explodePercent": 0,
+    "clearanceZonesVisible": false,
+    "measurementPinsVisible": false,
+    "measurementPins": [
+      {
+        "pinId": "PIN-AVN-01",
+        "partCode": "M4-AVN-210",
+        "constraintId": "CLR-AVN-01",
+        "marginMm": -10.5,
+        "formattedMargin": "-10.5 mm",
+        "status": "WARNING"
+      },
+      {
+        "pinId": "PIN-OPT-01",
+        "partCode": "M4-OPT-402",
+        "constraintId": "CLR-OPT-01",
+        "marginMm": -20.0,
+        "formattedMargin": "-20.0 mm",
+        "status": "WARNING"
+      }
+    ],
+    "sectionCut": {
+      "enabled": false,
+      "axis": "X_LATERAL",
+      "axisLabel": "X · Lat",
+      "depthPercent": 50,
+      "planeMeters": 0.000
+    },
+    "surfacePlacement": {
+      "locked": true,
+      "mode": "DEVICE_SPATIAL_SURFACE",
+      "badgeLabel": "SURFACE · PICO MESH · TABLE · y=+1.57 m",
+      "surfaceId": "PICO-MESH-888D6CB0",
+      "source": "MESH_ANCHOR",
+      "method": "MESH_VERTEX_BOUNDS",
+      "detected": true,
+      "anchorUuid": "888d6cb0-159a-49f6-8000-00000000054b",
+      "widthMeters": 0.995,
+      "depthMeters": 0.995,
+      "elevationYMeters": 1.565,
+      "discoveryState": "TABLE_READY",
+      "tableCandidatesCount": 1,
+      "rejectedTableDistanceMeters": null,
+      "offsetXMeters": 0.000,
+      "offsetZMeters": 0.000,
+      "snappedToCenter": true
+    },
+    "surfaceProvenance": "EMULATOR_SIMULATED",
+    "surfaceSimulated": true,
+    "activeGeometryCaseId": null,
+    "liveClearances": {
+      "avnCoreMarginMm": -10.50,
+      "avnCoreRequiredMm": 30.0,
+      "optAvnMarginMm": -20.00,
+      "optAvnRequiredMm": 25.0
+    },
+    "assemblyScale": 1.65,
+    "turntableYawDeg": -18.0,
+    "turntablePitchDeg": 0.0,
+    "meshStatus": "USDZ PBR 5/5"
+  },
+  "dslLog": {
+    "entryCount": 4,
+    "commands": [
+      "SURFACE_PROBE(both, planes=71, meshes=55, source=REFERENCE_FALLBACK)",
+      "EXPORT_SIGNOFF()",
+      "SET_SCALE(1.65x)",
+      "EXPORT_SIGNOFF()"
+    ],
+    "copilotPlans": [
+      {
+        "sequence": 1,
+        "intentId": "INT-RULE-ALPHA-44F2D381",
+        "scenarioId": "FULL_CLEARANCE_AUDIT",
+        "providerId": "offline-rule-diagnosis-v1",
+        "executionMode": "OFFLINE_COMPUTED",
+        "userPrompt": "diagnose case ALPHA",
+        "resultingVariant": "REV_A_BASELINE",
+        "resultingAdvisories": 2,
+        "source": "RULE_BASED_OFFLINE",
+        "caseId": "ALPHA",
+        "inputHash": "44f2d381cb8cd543148bfd675f8f55793852e3fc2d1a634a33a468f45b934fd5",
+        "findingsSummary": "R1 -30.50 mm (WARNING); R2 -25.00 mm (WARNING)",
+        "decision": "DISMISSED",
+        "dslStatements": []
+      }
+    ]
+  }
+}

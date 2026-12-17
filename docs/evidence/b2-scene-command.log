@@ -1,0 +1,87 @@
+=== B2 scene command verification — 2026-12-17T23:01:41Z
+pico-cli: pico-cli/1.0.0 (public) darwin-arm64 node-v26.11.1
+APK: releases/SpatialSpec-Copilot-v1.0-release.apk
+APK SHA-256: 816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc
+adb devices:
+List of devices attached
+emulator-5554          device product:swan_oversea model:swan_oversea_arm64 device:pico_spaceos_oversea_emulator_arm64 transport_id:26
+
+$ pico-cli emulator config get background
+bedroom_day
+$ pico-cli emulator config set background livingroom_day
+Switched the PICO Emulator background to livingroom_day.
+$ pico-cli emulator config get background --format json
+{
+  "tool_name": "emulator.config.get.background",
+  "tool_status": "SUCCESS",
+  "summary": "The active PICO Emulator background is livingroom_day.",
+  "data": {
+    "currentName": "livingroom_day",
+    "currentScene": 2,
+    "guestAcknowledged": false
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}
+$ pico-cli emulator config set background museum_day
+Switched the PICO Emulator background to museum_day.
+$ pico-cli emulator config get background --format json
+{
+  "tool_name": "emulator.config.get.background",
+  "tool_status": "SUCCESS",
+  "summary": "The active PICO Emulator background is museum_day.",
+  "data": {
+    "currentName": "museum_day",
+    "currentScene": 4,
+    "guestAcknowledged": false
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}
+$ pico-cli emulator config set background bedroom_day
+Switched the PICO Emulator background to bedroom_day.
+$ pico-cli emulator config get background --format json
+{
+  "tool_name": "emulator.config.get.background",
+  "tool_status": "SUCCESS",
+  "summary": "The active PICO Emulator background is bedroom_day.",
+  "data": {
+    "currentName": "bedroom_day",
+    "currentScene": 0,
+    "guestAcknowledged": false
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}
+=== install/launch
+$ adb uninstall com.yannabadie.spatialspeccopilot
+Success
+$ pico-cli app install releases/SpatialSpec-Copilot-v1.0-release.apk --replace
+Installing releases/SpatialSpec-Copilot-v1.0-release.apk -> emulator-5554...
+Performing Streamed Install
+Success
+$ pico-cli app launch com.yannabadie.spatialspeccopilot
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+$ pico-cli app info com.yannabadie.spatialspeccopilot
+deviceId: emulator-5554
+packageName: com.yannabadie.spatialspeccopilot
+running: true
+pid: 3481
+versionName: 1.0
+versionCode: 1
+userId: 10125
+apkPaths: /data/app/~~YhAwL9N6XzkYLGHUNs0U0g==/com.yannabadie.spatialspeccopilot-vj2sbaqrD1xKmEQ4I7u4rw==/base.apk
+=== end 2026-12-17T23:01:53Z

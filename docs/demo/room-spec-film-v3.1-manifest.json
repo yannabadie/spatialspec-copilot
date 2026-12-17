@@ -1,0 +1,152 @@
+{
+  "film": "The room is part of the spec — SpatialSpec Copilot (v3.1)",
+  "master": "docs/demo/spatialspec-copilot-room-spec-film-v3.1-1080p.mp4",
+  "master_sha256": "2c2b82df70aea7f2ea48f30806f753873280bc870e05fd9d87715b7ad2e8fcae",
+  "master_bytes": 59995706,
+  "duration_sec": 154.5,
+  "fps": 30,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "video_area": [
+    1920,
+    960
+  ],
+  "subtitle_band": [
+    0,
+    960,
+    1920,
+    120
+  ],
+  "shots": 49,
+  "apk_sha256": "816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc",
+  "captions": {
+    "burned_in": true,
+    "sidecar": "room-spec-film-v3.1-en.srt",
+    "cues": 45,
+    "words_match_narration": true
+  },
+  "changes_from_v3": {
+    "museum_card_69_75": "ROOM-CONSTRAINED card now reads \"62% would overrun by 15.7 cm\" and \"→ 18% fits\" (card 600x90 at 69.75–75.85s; no new capture)",
+    "end_card": "repository address github.com/yannabadie/spatialspec-copilot added on the end card",
+    "captures": "none: rendered from the existing v3/v1 rushes with scripts/v31_plan.py, render_room_spec_film_v31.py, verify_room_spec_film_v31.py"
+  },
+  "qc": {
+    "overlap_violations": 0,
+    "overlap_checks": 21,
+    "per_shot_verified": 49,
+    "freeze_over_3_sec": [],
+    "freeze_over_2_5_sec": [
+      {
+        "start": 45.433333,
+        "duration": 2.7
+      },
+      {
+        "start": 50.166667,
+        "duration": 2.7
+      },
+      {
+        "start": 68.566667,
+        "duration": 2.8
+      },
+      {
+        "start": 138.5,
+        "duration": 2.666667
+      },
+      {
+        "start": 144.166667,
+        "duration": 2.866667
+      }
+    ],
+    "loudness": {
+      "integrated_lufs": -14.0,
+      "lra_lu": 3.8,
+      "true_peak_dbfs": -1.3,
+      "max_volume_db": -1.3
+    },
+    "subq_visual_qa": {
+      "model": "subq-snap-1.3",
+      "answers": {
+        "clean_layout": {
+          "type": "noul",
+          "noul": 0.7302367091178894
+        },
+        "verdict": {
+          "type": "choice",
+          "choice": "pass",
+          "probabilities": {
+            "pass": 0.5297646522521973,
+            "revise": 0.43432536721229553,
+            "block": 0.03590995818376541
+          },
+          "confidence": 0.2946469783782959
+        }
+      }
+    },
+    "subq_comparison": {
+      "v3_pass": 0.6822687983512878,
+      "v3_clean_layout": 0.8219811916351318,
+      "v3_confidence": 0.5234031975269318
+    },
+    "timing": {
+      "opening_sec": 7.0,
+      "seq7_sec": 12.73,
+      "seq10_sec": 17.71,
+      "total_sec": 154.49,
+      "within_2m20_2m40": true,
+      "seq7_le_13": true,
+      "seq10_le_18": true
+    },
+    "zoom": 1.35,
+    "captions": {
+      "burned_in": true,
+      "sidecar": "room-spec-film-v3.1-en.srt",
+      "cues": 45,
+      "words_match_narration": true
+    },
+    "ffprobe": {
+      "available": false,
+      "note": "ffprobe binary absent; ffmpeg 7.1 used for equivalent inspection",
+      "raw_ffmpeg_i": [
+        "Duration: 00:02:34.50, start: 0.000000, bitrate: 3106 kb/s",
+        "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 1920x1080 [SAR 1:1 DAR 16:9], 2902 kb/s, 30 fps, 30 tbr, 15360 tbn (default)",
+        "Stream #0:1[0x2](eng): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 194 kb/s (default)"
+      ]
+    }
+  },
+  "v3_intact": {
+    "master": "docs/demo/spatialspec-copilot-room-spec-film-v3-1080p.mp4",
+    "sha256": "b7157c5bfb1e73cbdcbb8c020881324b995f4360731c5b560dd0d510e8371880"
+  },
+  "files": {
+    "docs/demo/spatialspec-copilot-room-spec-film-v3.1-1080p.mp4": {
+      "bytes": 59995706,
+      "sha256": "2c2b82df70aea7f2ea48f30806f753873280bc870e05fd9d87715b7ad2e8fcae"
+    },
+    "docs/demo/room-spec-film-v3.1-en.srt": {
+      "bytes": 3224,
+      "sha256": "9c87aa634a1e2b5c4c16a4c7559f6d2ce9b66367a5d2d74452280e5ff46fddf9"
+    },
+    "docs/demo/room-spec-film-v3.1-en.ass": {
+      "bytes": 10513,
+      "sha256": "a16019c653013b2d55129f05bd572798450cad79bda8200c1c0612e3391398b0"
+    },
+    "docs/demo/room-spec-film-v3.1-timeline.json": {
+      "bytes": 32231,
+      "sha256": "9a69946bca565be7e7ecd36ddc77745d846ec81e9ea03ac0e071e80b8e755a45"
+    },
+    "docs/demo/room-spec-film-v3.1-shots.json": {
+      "bytes": 16597,
+      "sha256": "b20e748ce6416e35941ced73d1ecbf20bde4d80cfc21ede54b6fb26397fb21e5"
+    },
+    "docs/demo/room-spec-film-v3.1-overlap-qc.json": {
+      "bytes": 84717,
+      "sha256": "efc85da9a657a8413a91b966033e3453c5a965132bcfd789723c66e522e101ae"
+    },
+    "docs/demo/room-spec-film-v3.1-subq-visual-qa.json": {
+      "bytes": 1519,
+      "sha256": "d0d23895a90b84ecf40cba2bfcfee3c7f7073ffbbf993ecd6f124a2f4e5f9c63"
+    }
+  }
+}

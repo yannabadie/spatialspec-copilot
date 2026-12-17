@@ -1,0 +1,68 @@
+SPATIALSPEC COPILOT — FINAL BUILD & PACKAGING VERIFICATION
+Date: 2026-12-17 (local session; emulator clock shows 12-17 20:xx UTC)
+Worktree branch: pico-634-reprise (nothing pushed / no PR)
+
+COMMITS (code HEAD at build time 485d3d9; point 6 docs/evidence commit sits on top with no code change)
+485d3d9 fix(pose-permission): restart head tracking on resume, honor missing pose, show permission required on revocation
+3d46472 feat(room-plan): foreground room-constrained plan, amber/red contour and export roomPlan
+2ab5835 fix(seat-card): enlarge eye-level start card for headset readability
+60dd4ca feat(onboarding): make scene authorization the first step with Place it on my table
+fe193d5 fix(room): apply clamped room plan with the new case active and hide zero refusal lines
+
+UNIT TESTS (./gradlew testDebugUnitTest testReleaseUnitTest --no-daemon)
+DEBUG_TESTS 93 fail 0 err 0 skip 0
+RELEASE_TESTS 81 fail 0 err 0 skip 0
+
+SIGNED JURY APK
+path: app/build/outputs/apk/release/app-release.apk
+size: 33417114 bytes
+sha256: 816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc
+installed base.apk pulled from emulator-5554 after cold install matched:
+816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc  base.apk (33417114 bytes)
+
+DEBUG AUTOMATION APK (same tree, ./gradlew assembleDebug)
+path: app/build/outputs/apk/debug/app-debug.apk
+size: 43476317 bytes
+sha256: 73ee527437b523af2c40a4c0770d670ba2f2b2f9ac5d1c70c326ec1861344a85
+
+APKSIGNER (Android SDK build-tools 36.0.0 apksigner verify --verbose --print-certs)
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SpatialSpec Copilot Jury, OU=Item141, O=SpatialSpecCopilot, C=FR
+Signer #1 certificate SHA-256 digest: 1eec1c632806221c8db273232c2e59330796c491570b47588c593d4b63dcfa13
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+
+AAPT2 BADGING / PERMISSIONS (build-tools 36.0.0)
+package: name='com.yannabadie.spatialspeccopilot' versionCode='1' versionName='1.0'
+application-label:'SpatialSpec Copilot'
+uses-permission: name='com.picovr.permission.SPATIAL_DATA'
+uses-permission: name='com.yannabadie.spatialspeccopilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+No android.permission.INTERNET.
+Manifest xmltree: allowBackup=false; no PreviewActivity; no ProfileInstallReceiver; no ADB command receiver activity.
+
+DEX SCAN (classes*.dex from app-release.apk)
+DEX_ABSENT[127.0.0.1:18765]
+DEX_ABSENT[DEBUG · GEMINI LIVE]
+DEX_ABSENT[ACTION_SPATIAL_COMMAND]
+DEX_ABSENT[PreviewActivity]
+DEX_ABSENT[GEMINI_API_KEY]
+
+RUNTIME EXPORT (signed release, PICO Emulator 6.3.1, livingroom_day, UI path)
+ALPHA propose -> Apply plan: DIAGNOSIS action=CONFIRM_DIAGNOSIS() decision=APPLIED source=RULE_BASED_OFFLINE caseId=ALPHA ... activeCase=ALPHA pending=false
+BETA propose -> Apply plan: DIAGNOSIS action=CONFIRM_DIAGNOSIS() decision=APPLIED source=RULE_BASED_OFFLINE caseId=BETA ... activeCase=BETA pending=false
+Export Sign-Off:
+Exported Engineering Sign-Off Brief -> files/signoff_orbital_dock_m4.json (7083 bytes, REV A, 4/5 PASS (1 WARN), OFFLINE_COMPUTED, 19 DSL ops)
+Exported JSON includes roomPlan (requested/planned scale+explode, max fitting scale/explode, overrunMeters/overrunCentimeters, fits/refused/changed flags, summary); covered by unit tests and listed in docs/JUDGE-TEST-GUIDE.md.
+
+PERMISSION REVOKE / RELAUNCH CHECK
+`pm revoke com.yannabadie.spatialspeccopilot com.picovr.permission.SPATIAL_DATA` killed the process; relaunch logged:
+PROBE ... perm=DENIED ... discovery=PERMISSION_REQUIRED fallbackReason=PERMISSION_DENIED
+SURFACE_STATE mode=FLOATING_STAGE source=REFERENCE_FALLBACK ... discovery=PERMISSION_REQUIRED
+No TABLE_LOST in that flow; reducer/unit test covers live SurfacePermissionLost transition.

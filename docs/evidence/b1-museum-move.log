@@ -1,0 +1,120 @@
+=== B1 museum move — 2026-12-17T23:18:21Z
+APK SHA-256: 816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc
+scene: museum_day
+PICO CLI camera pose track (headless equivalent of turn left 35° + hold W ~10.8 s; W measured 1.12 m/s):
+{
+  "tool_name": "camera.move",
+  "tool_status": "SUCCESS",
+  "summary": "Camera plan completed.",
+  "data": {
+    "success": true,
+    "workerPid": 74353,
+    "streamPid": 74709,
+    "pose": {
+      "position": [
+        -6.94028,
+        0,
+        -9.91174
+      ],
+      "rotation": [
+        0.9537168977019468,
+        0,
+        0.3007059677455278,
+        0
+      ]
+    },
+    "originalPose": {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "injected": true,
+    "optics": {
+      "id": "emulator-104x71.5-spatial-full-v2",
+      "horizontalFovDegrees": 104,
+      "verticalFovDegrees": 71.5,
+      "viewportLayout": "full",
+      "viewportRotation": "none",
+      "source": "device-profile",
+      "deviceType": "emulator"
+    },
+    "recording": false,
+    "corrections": 0,
+    "results": [
+      {
+        "kind": "in-place",
+        "before": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "pose": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.9537168977019468,
+            0,
+            0.3007059677455278,
+            0
+          ]
+        },
+        "durationMs": 504
+      },
+      {
+        "kind": "move",
+        "before": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.9537168977019468,
+            0,
+            0.3007059677455278,
+            0
+          ]
+        },
+        "pose": {
+          "position": [
+            -6.94028,
+            0,
+            -9.91174
+          ],
+          "rotation": [
+            0.9537168977019468,
+            0,
+            0.3007059677455278,
+            0
+          ]
+        },
+        "durationMs": 516
+      }
+    ]
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}
