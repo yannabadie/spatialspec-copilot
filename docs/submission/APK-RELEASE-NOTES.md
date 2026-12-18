@@ -56,3 +56,4 @@ adb shell am start -W -n com.yannabadie.spatialspeccopilot/.platform.LaunchActiv
 - Tested on PICO Emulator 6.3.1 only; no physical PICO OS 6 headset was available. Real depth sensing, optics, hand/eye hardware tracking and speaker/HRTF audio are unverified.
 - The release has no `run-as`/ADB receiver; JSON inspection requires the debug APK.
 - The offline solver covers the two modelled AABB rules R1/R2; it is not a generative model or arbitrary CAD feature recognizer.
+- In the emulator `bedroom_day` scene, the v1.0 release seats on an unlabeled horizontal mesh fit (`method=MESH_GEOMETRY_FIT_UNLABELED`, `tableY=0.743 m`) matched to the `0.318 × 0.318 m` TABLE anchor; no bedside table is visible under the model and the assembly appears to float above the armchair. The +42.0 cm refusal is computed against that TABLE anchor. Known v1.0 limitation in the emulator.

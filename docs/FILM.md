@@ -10,7 +10,7 @@ Watch the film: **[LINK]**
 
 ## What it shows
 
-Real captures from the signed release on PICO Emulator 6.3.1, in one cut: the coffee table (contour, ALPHA and BETA computed plans), the museum table at 1.65× where **the requested 62% would overrun by 15.7 cm; the plan drops to 18% and fits**, the bedroom bedside-table red refusal at +42.0 cm, an infeasible margin, room change / table lost / rescan, sign-off export, terminal verification, and the before/after table-contour comparison (25.6 cm error → under 2 cm).
+Real captures from the signed release on PICO Emulator 6.3.1, in one cut: the coffee table (contour, ALPHA and BETA computed plans), the museum table at 1.65× where **the requested 62% would overrun by 15.7 cm; the plan drops to 18% and fits**, the bedroom red refusal at +42.0 cm (v1.0 emulator limitation: the bedroom scene seats on an unlabeled mesh at ~0.74 m and the model appears to float above the armchair, with no bedside table visible; the refusal is computed against the matched 0.318 m TABLE anchor), an infeasible margin, room change / table lost / rescan, sign-off export, terminal verification, and the before/after table-contour comparison (25.6 cm error → under 2 cm). The film narration's bedroom cue calls it a side table; the v1.0 emulator bedroom scene does not show a table under the model (see README Limits).
 
 ## v3.1 changes (no new capture)
 
