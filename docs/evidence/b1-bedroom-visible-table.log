@@ -1,0 +1,48 @@
+=== B1 bedroom visible-table verification — v1.0 signed APK — 2026-12-18 (18:39 CET)
+APK: SpatialSpec-Copilot-v1.0-release.apk (release asset)
+APK SHA-256: 816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc
+Emulator: PICO Emulator 6.3.1 (guest runtime 6.3.0-rls.20261209, API 36)
+PICO CLI: pico-cli/1.0.0 (public) darwin-arm64 node-v26.11.1
+Scene: bedroom_day
+
+=== Camera pose (PICO CLI 1.0.0)
+$ pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees" --format json
+→ tool_status SUCCESS, summary "Camera plan completed."
+pose: {"position":[-4,0,0.5],"rotation":[0.945198608554187,-0.24444489876526346,-0.2095459132183759,-0.05419217755677928]}
+The round wooden table with its cup is visible in the foreground between the sofa and the armchair:
+capture 18-bedroom-visible-table-clean.jpg (SHA-256 2cc8bdc74bef2c0c6cb91127432f832195b42e6dfb88a7eae1ed7ccc1167d5c1).
+
+=== Fresh install and launch at the same pose
+$ adb uninstall com.yannabadie.spatialspeccopilot
+$ adb install SpatialSpec-Copilot-v1.0-release.apk
+$ adb logcat -c
+$ adb shell am start -W -n com.yannabadie.spatialspeccopilot/.platform.LaunchActivity
+→ Status: ok, LaunchState: COLD, TotalTime 272 ms
+12-18 18:39:11.821  4743  4743 I SpatialSpecStage: HMD_PROVIDER started=true support=SUPPORTED state=STARTED restartNonce=0
+12-18 18:39:12.274  4743  4743 I SpatialSpecStage: HMD_POSE raw=(0.000,1.650,0.000) content=(0.000,1.650,-0.256) poseAvailable=true
+12-18 18:39:12.286  4743  4780 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=DENIED planeState=INITIALIZED meshState=INITIALIZED observedMs=468 calmMs=1500 maxWaitMs=15000 planes=0 meshes=0 tables=0 floors=0 other=0 tableCandidates=0 nearestTable=n/a m discovery=PERMISSION_REQUIRED runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=PERMISSION_DENIED
+12-18 18:39:12.509  4743  4743 I SpatialSpecStage: ORBITAL-DOCK-M4 mesh pipeline ready: USDZ PBR 5/5
+12-18 18:39:12.695  4743  4743 I SpatialSpecStage: STAGE_USABLE_READY usdzParts=5 panels=6 guidanceArrow=true
+
+=== Steps
+[18:39:15] Capture 19-bedroom-visible-table-launched.jpg — Quick start card with "Place it on my table" (SHA-256 1360c7bdf0993656bfec43491735ae12ea90e6d968b16bdc324f490137bf4e8c).
+[18:39:17] $ pico-cli interact act --package com.yannabadie.spatialspeccopilot --text "Place it on my table" --action click --format json
+→ SUCCESS, target Button "Place it on my table", performed=true (elapsedMs 2522).
+[18:39:23] Capture 20-bedroom-visible-table-allow.jpg — PICO permission dialog "Allow \"SpatialSpec Copilot\" to Access Spatial Data?" with Allow / Don't allow (SHA-256 4bc041d405eae2231c3c876ed6bef70f47d28374bad004cff14cf3e3ce69f547).
+[18:39:26] $ pico-cli interact act --package com.picoxr.systemui --text "Allow" --action click --format json
+→ SUCCESS, target Button "Allow", performed=true (elapsedMs 2426).
+12-18 18:39:30.317  4743  4803 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=3711 calmMs=1500 maxWaitMs=15000 planes=57 meshes=48 tables=3 floors=2 other=100 tableCandidates=1 nearestTable=1.377 m discovery=TABLE_READY runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=NONE
+12-18 18:39:30.317  4743  4803 I SpatialSpecSurface: SpatialSpecSurface DECISION source=MESH_ANCHOR surfaceId=PICO-MESH-22BA0143 tableTopY=0.743 center=(0.106,-1.629) size=(0.318,0.318) method=MESH_GEOMETRY_FIT_UNLABELED anchorUuid=22ba0143-acc3-47df-8000-0000000000b2 detected=true discovery=TABLE_READY candidates=1 distance=1.377 m [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=3711, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=57, meshes=48, tables=3, floors=2, other=100, nearestTable=1.38 m, discovery=TABLE_READY]
+12-18 18:39:30.317  4743  4743 I SpatialSpecStage: SURFACE_STATE mode=DEVICE_SPATIAL_SURFACE source=MESH_ANCHOR surfaceId=PICO-MESH-22BA0143 tableY=0.74313736 center=(0.106350854,-1.6289785) size=(0.31772348,0.31772184) pivotY=0.93313736 assemblyScale=1.0 discovery=TABLE_READY candidates=1 selectedCandidate=PICO-MESH-22BA0143 rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=32 permission=GRANTED fallbackReason=NONE
+[18:39:34] $ pico-cli interact act --package com.yannabadie.spatialspeccopilot --text "Got it" --action click --format json
+→ SUCCESS, target Button "Got it", performed=true (elapsedMs 2448).
+[18:39:36] Capture 21-bedroom-visible-table-seated.jpg — seated assembly resting on the round wooden table, green tabletop contour, inspector "TABLE 0.32x0.32 m · OVERFLOW +0.25 m · REFUSED", status "SURFACE · PICO-MESH · TABLE · y=0.74 m" (SHA-256 af45565995d315011cece7a8e6059af88bb3993928394bb7139ad89067050d0a).
+[18:39:38] $ pico-cli interact act --package com.yannabadie.spatialspeccopilot --text "ALPHA" --action click --format json
+→ SUCCESS, target Button "ALPHA", performed=true (elapsedMs 2486).
+12-18 18:39:39.000  4743  4743 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(ALPHA, status=INFEASIBLE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=ALPHA status=INFEASIBLE inputHash=44f2d381cb8cd543148bfd675f8f55793852e3fc2d1a634a33a468f45b934fd5 bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=none pending=true
+12-18 18:39:39.000  4743  4743 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=ALPHA status=INFEASIBLE inputHash=44f2d381cb8cd543148bfd675f8f55793852e3fc2d1a634a33a468f45b934fd5 1ms actions=0
+[18:39:40] Capture 22-bedroom-visible-table-alpha-red.jpg — red ROOM-CONSTRAINED PLAN · TABLE 0.32 × 0.32 m · REFUSED · +42.0 cm, red contour on the round table, assembly still resting on the table (SHA-256 516c69aabd3ced35a05b651d6a9cc1496c401c93056874f6442756a6ffc5cb71).
+
+=== Visual check
+Capture 18 shows the small round wooden table (with a cup) between the sofa and the armchair.
+Captures 21 and 22 show the assembly resting on that same round table top, with the table contour around it (green when seated, red with the REFUSED +42.0 cm card after ALPHA). The armchair is beside the table on the right; it is the armchair that hides the table from the default forward camera pose, not the absence of a table.
