@@ -27,7 +27,7 @@ For the historical preset verification, the existing `verify_gemini_demo.py` scr
 
 **Not re-run on the final build**: live Gemini was not re-executed on the final SDK 6.3.4 / computed-diagnosis build because the test environment had no approved ADC/Vertex credentials or explicit live consent. The live proof below remains the separate historical record and is not presented as a final-build test.
 
-## Historical proof (archived: PICO Emulator 6.2.1, app commit `45ba10b`)
+## Historical proof (archived: PICO Emulator 6.2.1, private development history)
 
 Gemini 4 Neon planned typed spatial actions; the app validated plans before applying them to the same reducer used by the offline Copilot. The recorded session used PICO Emulator 6.2.1, the debug APK, and Google's first-party Gemini 4 Neon endpoint on Vertex AI. The five plans and resulting spatial states were recorded on `2026-12-17T09:31:52Z` (Emulator 6.2.1, `USDZ PBR 5/5`, Vertex AI / `gemini-4-neon`); this historical record is kept in the archive, not in the current release flow. [Gemini 4 Neon reference](https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon)
 

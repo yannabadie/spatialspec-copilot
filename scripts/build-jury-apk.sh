@@ -1,43 +1,43 @@
 #!/bin/bash
 # Build and verify the signed jury release APK.
-# The keystore lives OUTSIDE the repository; its password is read from macOS Keychain
-# and only passed to Gradle through process environment variables (never logged).
+# Signing material is supplied only through environment variables; no keystore path,
+# Keychain service name or password is stored in the repository.
+#   SPATIALSPEC_KEYSTORE         path to the keystore outside the repository (required)
+#   SPATIALSPEC_KEYSTORE_PASS    keystore/key password (or set SPATIALSPEC_KEYCHAIN_SERVICE)
+#   SPATIALSPEC_KEYCHAIN_SERVICE macOS Keychain service used only if PASS is unset
+#   SPATIALSPEC_KEYCHAIN_ACCOUNT optional Keychain account (defaults to current user)
+#   SPATIALSPEC_KEY_ALIAS        optional key alias (defaults to spatialspec-jury)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-if [ -f "$ROOT_DIR/.pico-tooling/env-634.sh" ]; then
-  # shellcheck disable=SC1091
-  source "$ROOT_DIR/.pico-tooling/env-634.sh"
+if [ -z "${SPATIALSPEC_KEYSTORE:-}" ]; then
+  echo "SPATIALSPEC_KEYSTORE is not set (path to the keystore outside the repository)." >&2
+  exit 2
 fi
-
-KEYSTORE="${SPATIALSPEC_KEYSTORE:-$HOME/Library/Application Support/SpatialSpecCopilot/keys/spatialspec-jury-release.jks}"
-KEY_ALIAS="${SPATIALSPEC_KEY_ALIAS:-spatialspec-jury}"
-SERVICE="${SPATIALSPEC_KEYCHAIN_SERVICE:-spatialspec-jury-release-keystore}"
-ACCOUNT="${SPATIALSPEC_KEYCHAIN_ACCOUNT:-${USER:-$(id -un)}}"
+KEYSTORE="$SPATIALSPEC_KEYSTORE"
 
 if [ ! -f "$KEYSTORE" ]; then
   echo "Keystore not found: $KEYSTORE" >&2
   exit 2
 fi
 
-PASS="$(security find-generic-password -a "$ACCOUNT" -s "$SERVICE" -w)"
-trap 'unset PASS SPATIALSPEC_KEYSTORE_PASS || true' EXIT
+if [ -z "${SPATIALSPEC_KEYSTORE_PASS:-}" ]; then
+  if [ -z "${SPATIALSPEC_KEYCHAIN_SERVICE:-}" ]; then
+    echo "Set SPATIALSPEC_KEYSTORE_PASS or SPATIALSPEC_KEYCHAIN_SERVICE." >&2
+    exit 2
+  fi
+  ACCOUNT="${SPATIALSPEC_KEYCHAIN_ACCOUNT:-$(id -un)}"
+  PASS="$(security find-generic-password -a "$ACCOUNT" -s "$SPATIALSPEC_KEYCHAIN_SERVICE" -w)"
+  trap 'unset PASS SPATIALSPEC_KEYSTORE_PASS || true' EXIT
+  export SPATIALSPEC_KEYSTORE_PASS="$PASS"
+fi
 
 export SPATIALSPEC_KEYSTORE="$KEYSTORE"
-export SPATIALSPEC_KEYSTORE_PASS="$PASS"
-export SPATIALSPEC_KEY_ALIAS="$KEY_ALIAS"
-export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$ROOT_DIR/.pico-tooling/android-user-home}"
-export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$ROOT_DIR/.pico-tooling/gradle-home}"
+export SPATIALSPEC_KEY_ALIAS="${SPATIALSPEC_KEY_ALIAS:-spatialspec-jury}"
 
-if [ "${SPATIALSPEC_LOCK_HELD:-0}" = "1" ]; then
-  ./gradlew assembleRelease --no-daemon
-elif command -v python3 >/dev/null 2>&1 && [ -f "$ROOT_DIR/.pico-tooling/with-lock.py" ]; then
-  python3 "$ROOT_DIR/.pico-tooling/with-lock.py" ./gradlew assembleRelease --no-daemon
-else
-  ./gradlew assembleRelease --no-daemon
-fi
+./gradlew assembleRelease --no-daemon
 unset SPATIALSPEC_KEYSTORE_PASS PASS
 
 APK="$ROOT_DIR/app/build/outputs/apk/release/app-release.apk"

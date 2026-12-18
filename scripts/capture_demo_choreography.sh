@@ -150,7 +150,7 @@ pause_step 3.5
 send_spatial_cmd --es cmd SELECT_PART --es part M4-AVN-210
 pause_step 1.0
 
-echo "[3/8] Explode 0% -> 75% + clearance envelopes + 3D caliper pins (-6.0 / -4.0 mm, Rev A)"
+echo "[3/8] Explode 0% -> 75% + clearance envelopes + 3D caliper pins (-10.5 / -20.0 mm, Rev A)"
 send_spatial_cmd --es cmd SET_EXPLODE --ef value 0.25
 pause_step 0.8
 send_spatial_cmd --es cmd SET_EXPLODE --ef value 0.50

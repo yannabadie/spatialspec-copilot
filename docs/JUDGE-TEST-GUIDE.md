@@ -4,7 +4,7 @@
 **Target platform**: **PICO OS 6** — compiled with **PICO Spatial SDK 6.3.4**, `minSdk = 35`, `compileSdk = 35`, `arm64-v8a`
 **Verified emulator**: **PICO Emulator 6.3.1** (`swan_oversea_arm64`, API 36, guest display id `6.3.2`, Spatial runtime `6.3.0-rls.20261209`, `angle_indirect` + Vulkan/MoltenVK)
 **Minimum emulator**: **PICO Emulator 6.3+** (PICO Emulator 6.3.1 verified; the official rules say "the official PICO emulator" without a version).
-**App commit / APK**: signed jury release APK `app/build/outputs/apk/release/app-release.apk` — 33,417,114 B, SHA-256 `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc` (v3 signature, signer `CN=SpatialSpec Copilot Jury, OU=Item141, O=SpatialSpecCopilot, C=FR`, RSA-3072, cert SHA-256 `1eec1c632806221c8db273232c2e59330796c491570b47588c593d4b63dcfa13`; label `SpatialSpec Copilot`; no `INTERNET` permission, no Gemini/HTTP classes, no `PreviewActivity`/`ProfileInstallReceiver` in manifest, backup disabled, no ADB command receiver/`ACTION_SPATIAL_COMMAND` in DEX). Keystore lives outside the repository; its password is only in the macOS Keychain.
+**APK**: signed jury release APK `app/build/outputs/apk/release/app-release.apk` — 33,417,114 B, SHA-256 `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc` (v3 signature, one RSA-3072 signer, cert SHA-256 `1eec1c632806221c8db273232c2e59330796c491570b47588c593d4b63dcfa13`; label `SpatialSpec Copilot`; no `INTERNET` permission, no Gemini client/HTTP classes, inert debug labels/screens only, no `PreviewActivity`/`ProfileInstallReceiver` in manifest, backup disabled, no ADB command receiver/`ACTION_SPATIAL_COMMAND` in DEX). Signing uses a keystore outside the repository, supplied only through environment variables at build time (see README).
 
 ---
 
@@ -17,14 +17,14 @@ export JAVA_HOME="<path-to-jdk21>"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export PICO_HOME="$HOME/Library/PICO/sdk"
 
-./gradlew testDebugUnitTest assembleDebug --no-daemon      # 93/93 JVM tests + debug APK (43,476,317 B, SHA-256 73ee5274…344a85)
+./gradlew testDebugUnitTest assembleDebug --no-daemon      # 93/93 JVM tests + debug APK (debug-signed, not bit-reproducible)
 ./gradlew testReleaseUnitTest assembleRelease --no-daemon   # 81/81 JVM tests + release APK
-./scripts/build-jury-apk.sh                                # signed jury release (Keychain + apksigner + SHA)
+./scripts/build-jury-apk.sh                                # signed jury release (signing env vars + apksigner + SHA; see README)
 ```
 
 Artifacts:
 - `app/build/outputs/apk/debug/app-debug.apk` — debug-signed automation target; `adb shell run-as` works for reading `files/signoff_orbital_dock_m4.json`; debug-only ADB test commands are documented in section 5.
-- `app/build/outputs/apk/release/app-release.apk` — **signed jury release artifact** (when the Keychain/env vars are present); offline-only source set (no Gemini client/transport; no `android.permission.INTERNET`; no ADB command receiver). Without signing env vars, Gradle produces `app-release-unsigned.apk`.
+- `app/build/outputs/apk/release/app-release.apk` — **signed jury release artifact** (when the signing environment variables are present); offline-only source set (no Gemini client/transport; no `android.permission.INTERNET`; no ADB command receiver). Without signing env vars, Gradle produces `app-release-unsigned.apk`.
 
 Release permission check:
 
@@ -135,7 +135,7 @@ What to expect:
 1. `pico-cli emulator config set background bedroom_day`, relaunch the signed APK and press **`Place it on my table` → `Allow`**. Default probe logs `TABLE_TOO_FAR` at `3.396 m`.
 2. Facing forward, hold **`A` for about 3.0 s then `S` for about 1.2 s** (viewer pose about `(-3.3, 1.3)`, facing forward; logs `b1-bedroom-move.log`/`b1-bedroom-seated.log`) until the app auto-seats, then press **`ALPHA`**: the red room-constrained plan is **`REFUSED`** at **`+42.0 cm`** (`15-bedroom-far.jpg`–`17-bedroom-alpha-red.jpg`, `b1-bedroom-*.log`). **Known v1.0 limitation in the emulator bedroom scene:** the seat is an **unlabeled** horizontal mesh fit (`method=MESH_GEOMETRY_FIT_UNLABELED`, `tableY=0.743 m`, `nearestTable=1.200 m`) matched to the `0.318 × 0.318 m` TABLE anchor. No bedside table is visible under the model, so the assembly appears to float above the armchair; the `+42.0 cm` refusal is computed against that TABLE anchor. Use `livingroom_day` or `museum_day` for a visibly table-seated demonstration.
 
-Optional stress checks after the route: press **`+5 mm TEST`** for the red INFEASIBLE card (target +5.0 mm, best achievable −18.5 mm, shortfall 23.5 mm, limiting R1, actions none, `Close` only); use **AVN/OPT** or **R1/R2** step buttons for a CUSTOM case; toggle **Envelopes**, **3D Pins (2)**, **Section Cut**, **Rev B · 0 Adv**; drag **M4-AVN-210**; measure a far table on `bedroom_day`; tap **`Rescan`**. Out-of-range inputs return `Values out of bounds — no changes made`.
+Optional stress checks after the route: press **`+5 mm TEST`** for the red INFEASIBLE card (target +5.0 mm, best achievable −18.5 mm, shortfall 23.5 mm, limiting R1, actions none, `Close` only); use **AVN/OPT** or **R1/R2** step buttons for a CUSTOM case; toggle **Envelopes**, **3D Pins (2)**, **Section Cut**, **Rev B · 0 Adv**; measure a far table on `bedroom_day`; tap **`Rescan`**. Out-of-range inputs return `Values out of bounds — no changes made`. Dragging `M4-AVN-210` in 3D was not verified on the signed release: guest drag injection did not hit a 3D part; the same reducer path is covered by JVM tests and the debug-only `MOVE_AVN` command.
 
 ---
 

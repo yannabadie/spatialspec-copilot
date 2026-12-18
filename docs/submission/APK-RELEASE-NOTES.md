@@ -2,7 +2,7 @@
 
 ## Artifact
 
-- File prepared for upload: `releases/SpatialSpec-Copilot-v1.0-release.apk` (local copy; APKs are git-ignored and not committed)
+- File prepared for upload: `SpatialSpec-Copilot-v1.0-release.apk` (release asset; APKs are git-ignored and not committed; the repository only carries the `.sha256` file)
 - Source build output: `app/build/outputs/apk/release/app-release.apk`
 - Size: 33,417,114 bytes
 - SHA-256: `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`
@@ -11,14 +11,13 @@
 - Version: `versionName 1.0`, `versionCode 1`
 - compileSdk / minSdk / targetSdk: 35 / 35 / 35
 - Compiled with PICO Spatial SDK 6.3.4 (`spatialBom = 6.3.4`), Kotlin 2.1.20, AGP 8.13.2, OpenJDK 21
-- App source commit: `8f3400c` (`docs(evidence): finalize judge docs with versioned runtime/build evidence for 816cc69a`)
+- App source: `publication` branch history (public repository rebuilt with a fresh history; the signed APK matches the v1.0 source tree)
 - Verified runtime: PICO Emulator 6.3.1 (macOS arm64; guest runtime `6.3.0-rls.20261209`, API 36)
 
 ## Signature (apksigner verify --verbose --print-certs)
 
 - Verified using v3 scheme (APK Signature Scheme v3): true; v1/v2/v3.1/v4: false
 - Signers: 1
-- Certificate DN: `CN=SpatialSpec Copilot Jury, OU=Item141, O=SpatialSpecCopilot, C=FR`
 - Key algorithm: RSA 3072 bits
 - Certificate SHA-256: `1eec1c632806221c8db273232c2e59330796c491570b47588c593d4b63dcfa13`
 - Certificate SHA-1: `421fd4ed28ba4751784783739a564d590dcb061f`
@@ -33,7 +32,7 @@
 
 ## Tests and install
 
-- JVM tests: debug 93 tests, release 81 tests, 0 failures / 0 errors / 0 skipped (`docs/evidence/build-and-verify.log`; rerun log `rushes/v3/logs/terminal_demo_verify.log` not committed).
+- JVM tests: debug 93 tests, release 81 tests, 0 failures / 0 errors / 0 skipped (`docs/evidence/build-and-verify.log`).
 - Cold install check on PICO Emulator 6.3.1; installed `base.apk` SHA-256 matched this file (`README.md`, Final runtime proof).
 - Install:
 

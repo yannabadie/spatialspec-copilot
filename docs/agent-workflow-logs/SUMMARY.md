@@ -1,5 +1,7 @@
 # Agentic Engineering Workflow Summary — SpatialSpec Copilot (`ORBITAL-DOCK-M4`)
 
+> **Note:** commit identifiers cited in these workflow logs refer to the private development history; the public repository was rebuilt with a fresh history.
+
 **Competition Track**: *Build with AI — PICO Space Program* (**Best Native Spatial SDK Track**)  
 **Target Platform**: **PICO OS 6** (`PICO Spatial SDK 6.3.4`, Kotlin 2.1.20, Jetpack Compose `PicoTheme` frosted glass, OpenJDK 21 LTS, `PICO Emulator 6.3.1` API 36 `arm64-v8a`; final signed release APK SHA-256 `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`, tests **93/93 debug / 81/81 release**; sessions 01–07 below remain the historical record of the earlier 6.2.8 / 6.2.1 milestone, session 08 records the final 6.3.4 / 6.3.1 delivery).
 

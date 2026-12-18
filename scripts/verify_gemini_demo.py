@@ -40,7 +40,7 @@ def verify_state(scenario, brief):
     explode = state["explodePercent"]
     pin_margins = [pin["marginMm"] for pin in state["measurementPins"]]
     if scenario == "FULL_CLEARANCE_AUDIT":
-        return explode == 45 and zones and pins and pin_margins == [-6.0, -4.0]
+        return explode == 45 and zones and pins and pin_margins == [-10.5, -20.0]
     if scenario == "ISOLATE_CRITICAL_GAPS":
         return (explode == 75 and state["turntableYawDeg"] == -28.0 and pins and
                 state["selectedPart"]["code"] == "M4-AVN-210")

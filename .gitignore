@@ -35,6 +35,3 @@ google-services.json
 
 # Local tooling scratch directories
 .mimosa/
-
-# Local working notes
-.pico-tooling/

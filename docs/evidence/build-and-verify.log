@@ -1,13 +1,8 @@
 SPATIALSPEC COPILOT — FINAL BUILD & PACKAGING VERIFICATION
 Date: 2026-12-17 (local session; emulator clock shows 12-17 20:xx UTC)
-Worktree branch: pico-634-reprise (nothing pushed / no PR)
+Branch: publication (nothing pushed / no PR)
 
-COMMITS (code HEAD at build time 485d3d9; point 6 docs/evidence commit sits on top with no code change)
-485d3d9 fix(pose-permission): restart head tracking on resume, honor missing pose, show permission required on revocation
-3d46472 feat(room-plan): foreground room-constrained plan, amber/red contour and export roomPlan
-2ab5835 fix(seat-card): enlarge eye-level start card for headset readability
-60dd4ca feat(onboarding): make scene authorization the first step with Place it on my table
-fe193d5 fix(room): apply clamped room plan with the new case active and hide zero refusal lines
+COMMITS: public publication branch history (see `git log`); no private-history identifiers.
 
 UNIT TESTS (./gradlew testDebugUnitTest testReleaseUnitTest --no-daemon)
 DEBUG_TESTS 93 fail 0 err 0 skip 0
@@ -24,6 +19,7 @@ DEBUG AUTOMATION APK (same tree, ./gradlew assembleDebug)
 path: app/build/outputs/apk/debug/app-debug.apk
 size: 43476317 bytes
 sha256: 73ee527437b523af2c40a4c0770d670ba2f2b2f9ac5d1c70c326ec1861344a85
+(historical local debug build; debug-signed APKs are not bit-reproducible: size and SHA-256 vary with the debug keystore and build environment)
 
 APKSIGNER (Android SDK build-tools 36.0.0 apksigner verify --verbose --print-certs)
 Verifies

@@ -16,7 +16,7 @@ Real captures from the signed release on PICO Emulator 6.3.1, in one cut: the co
 
 - The museum card around 1:07 now reads **“62% would overrun by 15.7 cm → 18% fits”**.
 - The end card shows the repository address **`github.com/yannabadie/spatialspec-copilot`**.
-- Rendered from the existing rushes with the film scripts (`v31_plan.py`, `render_room_spec_film_v31.py`, `verify_room_spec_film_v31.py`); the v3 master (`b7157c5b…`) remains intact in the film worktree.
+- Rendered from the existing rushes with the film scripts (`v31_plan.py`, `render_room_spec_film_v31.py`, `verify_room_spec_film_v31.py`); the v3 master remains intact in the film production workspace.
 
 ## Controls re-run on v3.1
 
