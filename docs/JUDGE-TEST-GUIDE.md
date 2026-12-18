@@ -42,7 +42,7 @@ All 5 `.usdz` parts and 11 48 kHz `.wav` assets are packaged uncompressed for di
 
 ### PICO CLI 1.0.0 (required for `pico-cli emulator config set background`)
 
-`pico-cli emulator config set background <scene>` was tested with **PICO CLI 1.0.0** (`1.0.0`; PICO CLI 0.7.0 fails with `Error: Unknown command: emulator config set background`). Install or update it with:
+`pico-cli emulator config set background <scene>` was tested with **PICO CLI 1.0.0**. PICO CLI 0.7.0 returns `Error: Unknown command: emulator config set background`. Install or update it with:
 
 ```bash
 npm install -g @picoxr/pico-cli@1.0.0
@@ -64,7 +64,11 @@ pico-cli emulator config set background livingroom_day     # also museum_day, be
 # verify its SHA-256, then install the downloaded file:
 pico-cli app install SpatialSpec-Copilot-v1.0-release.apk --replace
 pico-cli app launch com.yannabadie.spatialspeccopilot
-# Alternative cold install (removes existing app data)
+```
+
+Alternatively, use this cold install. It removes existing app data.
+
+```bash
 adb logcat -c
 adb uninstall com.yannabadie.spatialspeccopilot || true
 adb install SpatialSpec-Copilot-v1.0-release.apk
@@ -80,7 +84,7 @@ Healthy startup markers:
 - `ORBITAL-DOCK-M4 mesh pipeline ready: USDZ PBR 5/5`
 - `PICO Spatial SDK 6.3.4 ECS audio graph attached: 1 AmbientAudioComponent + 10 ObjectAudioComponent 3D emitters`
 - no `FATAL EXCEPTION` / crash.
-- The final signed jury release (`816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`, 33,417,114 B) was cold-installed on PICO Emulator 6.3.1 (`adb uninstall` + `adb install`; installed `base.apk` matched local SHA-256) and driven through the on-screen flow with versioned evidence in [`docs/evidence/`](evidence/README.md): `01-onboarding.jpg` → `Place it on my table`, `02-permission-dialog.jpg` → **Allow** (no `pm grant`, probe `observedMs=2024`, `TABLE_READY`, `nearestTable=0.431 m`) → auto-seat `DEVICE_SPATIAL_SURFACE pivotY=0.73235166 contourPoints=32` → `03-start-card.jpg` → `S` 1.6 s → `04-step-back.jpg` → `05-alpha-room-plan.jpg` + Apply plan → `06-beta-room-plan.jpg` + Apply plan → `07-export.jpg` → cold relaunch `08-cold-relaunch.jpg` (`observedMs=8255`, `nearestTable=2.245 m`, auto-seat) → bedroom switch `09-table-lost.jpg` → back to living room + UI `Rescan` `10-new-scan.jpg` (`observedMs=3315`, new UUID `PICO-MESH-941BB608`). Additional release re-runs (signed APK `816cc69a…`, 2026-12-17/18): museum table auto-seated (`11-museum-far.jpg`, `12-museum-seated.jpg`), four `Scale +` taps to 1.65× (`13-museum-scaled165.jpg`) and ALPHA amber plan (`14-museum-alpha-amber.jpg`, logs `b1-museum-*.log`); bedroom at the default forward pose auto-seated on an unlabeled horizontal mesh fit matched to a TABLE anchor (0.318 m mesh top) (`15-bedroom-far.jpg`, `16-bedroom-seated.jpg`) with ALPHA red refusal (`17-bedroom-alpha-red.jpg`, logs `b1-bedroom-*.log`) — the armchair partly blocks the table in these forward views; at the visible-table pose (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, logs `b1-bedroom-visible-table.log`) the round table is visible, the signed v1.0 APK seats on it (`nearestTable=1.377 m`, `tableY=0.743 m`), and ALPHA shows the same red refusal at `+42.0 cm`. Logs: [`runtime-session.log`](evidence/runtime-session.log), [`build-and-verify.log`](evidence/build-and-verify.log) and `b1-*`/`b2-scene-command.log`. Contour uses ±2 cm tabletop vertices (`tabletopVerts=404/922`, contour `1.56 × 0.93 m`), sorted behind UI via `SortAsUIElementComponent(-1.0f)`; the two-recul TV+table camera solve on final captures gives front/back edge errors **−0.83/+1.20 cm** and **−1.25/+0.58 cm** (<3 cm, [`contour-offset-table.md`](evidence/contour-offset-table.md)). `HMDTrackingProvider` real pose (`HMD_POSE`) replaced the old bogus `VIEWER_POSE` runtime pose; head tracking restarts on resume after `ON_STOP`. Release has no ADB receiver and `run-as` is unavailable, so sign-off is verified through the UI card, JVM tests and logs.
+- The final signed jury release (`816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`, 33,417,114 B) was cold-installed on PICO Emulator 6.3.1 (`adb uninstall` + `adb install`; installed `base.apk` matched local SHA-256) and driven through the on-screen flow with versioned evidence in [`docs/evidence/`](evidence/README.md): `01-onboarding.jpg` → `Place it on my table`, `02-permission-dialog.jpg` → **Allow** (no `pm grant`, probe `observedMs=2024`, `TABLE_READY`, `nearestTable=0.431 m`) → auto-seat `DEVICE_SPATIAL_SURFACE pivotY=0.73235166 contourPoints=32` → `03-start-card.jpg` → `S` 1.6 s → `04-step-back.jpg` → `05-alpha-room-plan.jpg` + Apply plan → `06-beta-room-plan.jpg` + Apply plan → `07-export.jpg` → cold relaunch `08-cold-relaunch.jpg` (`observedMs=8255`, `nearestTable=2.245 m`, auto-seat) → bedroom switch `09-table-lost.jpg` → back to living room + UI `Rescan` `10-new-scan.jpg` (`observedMs=3315`, new surface ID `PICO-MESH-941BB608`). Additional release re-runs (signed APK `816cc69a…`, 2026-12-17/18): museum table auto-seated (`11-museum-far.jpg`, `12-museum-seated.jpg`), four `Scale +` taps to 1.65× (`13-museum-scaled165.jpg`) and ALPHA amber plan (`14-museum-alpha-amber.jpg`, logs `b1-museum-*.log`); in the bedroom, the initial scan found the table too far away (15). A relaunch closer to it seated the model (16). A second relaunch showed ALPHA’s red refusal (17). The chair partly blocks these forward views; at the visible-table pose (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, logs `b1-bedroom-visible-table.log`) the round table is visible, the signed v1.0 APK seats on it (`nearestTable=1.377 m`, `tableY=0.743 m`), and ALPHA shows the same red refusal at `+42.0 cm`. Logs: [`runtime-session.log`](evidence/runtime-session.log), [`build-and-verify.log`](evidence/build-and-verify.log) and `b1-*`/`b2-scene-command.log`. Contour uses ±2 cm tabletop vertices (`tabletopVerts=404/922`, contour `1.56 × 0.93 m`), sorted behind UI via `SortAsUIElementComponent(-1.0f)`; the camera calibration from two views of the TV and table gives front/back edge errors **−0.83/+1.20 cm** and **−1.25/+0.58 cm** (<3 cm, [`contour-offset-table.md`](evidence/contour-offset-table.md)). `HMDTrackingProvider` real pose (`HMD_POSE`) replaced the old bogus `VIEWER_POSE` runtime pose; head tracking restarts on resume after `ON_STOP`. Release has no ADB receiver and `run-as` is unavailable, so sign-off is verified through the UI card, JVM tests and logs.
 
 ### Optional scene surface probes
 
@@ -93,22 +97,22 @@ adb shell pm grant com.yannabadie.spatialspeccopilot com.picovr.permission.SPATI
 This is an automated test grant, not proof of a human consent tap. Debug scans wait up to 15 s for anchors.
 
 ```bash
-CMD="adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_COMMAND"
-$CMD --es cmd SURFACE_PROBE --es probe planes
-$CMD --es cmd SURFACE_PROBE --es probe mesh
-$CMD --es cmd SURFACE_PROBE --es probe both
+CMD=(adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_COMMAND)
+"${CMD[@]}" --es cmd SURFACE_PROBE --es probe planes
+"${CMD[@]}" --es cmd SURFACE_PROBE --es probe mesh
+"${CMD[@]}" --es cmd SURFACE_PROBE --es probe both
 adb logcat -d -s SpatialSpecSurface SpatialSpecStage | grep -E 'PROBE|DECISION|ANCHOR|SURFACE_STATE'
 ```
 
 What to expect:
 - **No permission**: fallback badge `SURFACE · SCENE PERMISSION REQUIRED · REFERENCE ONLY`, log `perm=DENIED` and `fallbackReason=PERMISSION_DENIED`. No scene scan runs. Use the visible **`Grant Scene Data`** button (inspector top or bottom bar) to launch the runtime permission dialog; after granting, the app scans and seats on a suitable nearby table.
 - **Probe timing**: mesh is started before planes; the probe waits for the first semantic `TABLE` anchor then **1.5 s calm** (max **15 s**), calling `loadAllAnchors()` only once manager state is `RUNNING`. Logs show `calmMs`, `maxWaitMs`, `planes`, `meshes`, `tables`, `floors`, `other`, `nearestTable`, `discovery`.
-- **TABLE-gated selection**: with a known head pose, eligible TABLE surfaces within 2.5 m pass the range check. Without a pose, selection skips this check but placement still checks the last coordinates. The missing-pose UI shows `POSE MISSING` / `HEAD POSE UNAVAILABLE · 2.5 m range rule off` and the seated card stays until dismissed. Unlabeled horizontal mesh-top fits matched to a TABLE anchor (`MESH_TABLE_SURFACE`, centre ≤0.25 m horizontally and |ΔtopY| ≤0.20 m) can supply the seated surface with `method=MESH_GEOMETRY_FIT_UNLABELED` — this is how the bedroom scene seats on its 0.318 × 0.318 m round wooden table (semantic TABLE anchor and mesh fit match by position and height). FLOOR-only, other-label, no-data, permission and probe-error states have distinct badges/messages. Mesh TABLE extents come from Stage-space vertices (living-room table ≈ **1.564×0.927 m**, top `y=0.542 m`); planes use vertex extents when available.
-- **Default `bedroom_day` nuance**: its probe reveals 3 semantic `TABLE` anchors but all are `HORIZONTAL_DOWNWARD` and the nearest is `3.396 m` away, so the result is `discovery=TABLE_TOO_FAR rejectedTableDistance=3.396163` with `farTable` chosen from an unlabeled horizontal mesh-top fit matched near a TABLE anchor; the assembly stays on the honest reference tabletop and the compact inspector + gaze bar show the amber guidance `Table 3.4 m away · left (78°) · move 1.0 m closer` (distance/azimuth/direction/step computed from the viewer pose). With no data, floor only or other labels and no TABLE anchor, the message is `No table found in this room — try the living room (livingroom_day).` Auto-seat on approach (`viewer distance ≤ 2.40 m`) is covered by JVM tests in floating mode. The signed build found the mesh tabletop 1.200 m away after relaunch 3.3 m left and 0.5 m back. A second relaunch at 2.000 m showed ALPHA’s red `ROOM-CONSTRAINED PLAN · REFUSED` at `+42.0 cm` (`15-bedroom-far.jpg`–`17-bedroom-alpha-red.jpg`, `b1-bedroom-*.log`). The bedroom has a real small round wooden table 0.318 m beside the armchair (with a cup on it). The chair partly blocks the table. From the initial pose, use the command `pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees"` (pose `[-4, 0, 0.5]`, rotation `[0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928]`) and relaunch the app: it seats on the visible round table (`nearestTable=1.377 m`, `tableY=0.743 m`) and `ALPHA` gives the same red refusal (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`). Known v1.0 bedroom issue: one run showed `TABLE_LOST` after 23.1 s; launch `ALPHA` right after seating or tap `Rescan` to seat again and launch `ALPHA` immediately (the Quick start card with `Place it on my table` is hidden once seated); for the observed loss see `b1-bedroom-visible-table-first-run.log`.
-- **Selection & contour**: up to four TABLE candidates get thin outlines from the hull or an estimated ellipse (selected emerald, hovered violet, others cyan; no torus ring, no rectangular frame; deck nearly invisible) plus invisible collider boxes. Hover + tap/pinch selects the table and seats the assembly there. Panels/command bar translate with the assembly anchor and use an outward seated layout. The nominal collar foot meets the table (`pivotY = tableY + 0.190 m × scale`), with no display clamp/teleport.
-- **Panels & camera**: the inspector is compact by default (part title/code, `StatusPill`, R1/R2 live margins, surface/guidance/table-fit line) and **`Details`** expands the full inspector (`Hide Details` collapses). Startup layout is overlap-free in both rooms: floating layout lowers the gaze bar below the copilot bottom row and model foot, nudges copilot below onboarding, places the inspector clear of the avionics bay; seated layout keeps copilot/bar apart. On a fresh living-room launch after auto-seating, the table/model sit low in the default emulator view: move back with the emulator `S` key (1.6 s) or look down to bring table, assembly and both panels into frame. The duplicate `SURFACE · SURFACE` badge is fixed; permission state reads `SURFACE · SCENE PERMISSION REQUIRED · REFERENCE ONLY`. On emulator anchors the surface badge/row shows a separate `SIMULATED` pill and `Surface Origin = EMULATOR_SIMULATED`; the export carries `surfaceProvenance: EMULATOR_SIMULATED` and `surfaceSimulated: true`.
+- **TABLE-gated selection**: with a known head pose, eligible TABLE surfaces within 2.5 m pass the range check. Without a pose, selection skips this check but placement still checks the last coordinates. The missing-pose UI shows `POSE MISSING` / `HEAD POSE UNAVAILABLE · 2.5 m range rule off` and an undismissed hint stays visible while seated on a detected table. Unlabeled horizontal mesh-top fits matched to a TABLE anchor (`MESH_TABLE_SURFACE`, centre ≤0.25 m horizontally and |ΔtopY| ≤0.20 m) can supply the seated surface with `method=MESH_GEOMETRY_FIT_UNLABELED` — this is how the bedroom scene seats on its 0.318 × 0.318 m round wooden table (semantic TABLE anchor and mesh fit match by position and height). FLOOR-only, other-label, no-data, permission and probe-error states have distinct badges/messages. Mesh TABLE extents come from Stage-space vertices (living-room table ≈ **1.564×0.927 m**, top `y=0.542 m`); planes use vertex extents when available.
+- **Default `bedroom_day` nuance**: its probe reveals 3 semantic `TABLE` anchors but all are `HORIZONTAL_DOWNWARD` and the nearest is `3.396 m` away, so the result is `discovery=TABLE_TOO_FAR rejectedTableDistance=3.396163` with `farTable` chosen from an unlabeled horizontal mesh-top fit matched near a TABLE anchor; the assembly stays in floating mode and the compact inspector + gaze bar show the amber guidance `Table 3.4 m away · left (78°) · move 1.0 m closer` (distance/azimuth/direction/step computed from the viewer pose). With no data, floor only or other labels and no TABLE anchor, the message is `No table found in this room — try the living room (livingroom_day).` Auto-seat on approach (`viewer distance ≤ 2.40 m`) is covered by JVM tests in floating mode. The signed build found the mesh tabletop 1.200 m away after relaunch 3.3 m left and 0.5 m back. A second relaunch at 2.000 m showed ALPHA’s red `ROOM-CONSTRAINED PLAN · REFUSED` at `+42.0 cm` (`15-bedroom-far.jpg`–`17-bedroom-alpha-red.jpg`, `b1-bedroom-*.log`). The simulated bedroom includes a 0.318 m round wooden table beside the chair, with a cup on top. The chair partly blocks the table. From the initial pose, use the command `pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees"` (pose `[-4, 0, 0.5]`, rotation `[0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928]`) and relaunch the app: it seats on the visible round table (`nearestTable=1.377 m`, `tableY=0.743 m`) and `ALPHA` gives the same red refusal (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`). Known v1.0 bedroom issue: one run showed `TABLE_LOST` after 23.1 s; launch `ALPHA` right after seating or tap `Rescan` to seat again and launch `ALPHA` immediately (the Quick start card with `Place it on my table` is hidden once seated); for the observed loss see `b1-bedroom-visible-table-first-run.log`.
+- **Selection & contour**: up to four TABLE candidates get thin outlines from the hull or an estimated ellipse (selected emerald, hovered violet, others cyan; no torus ring, no rectangular frame; deck nearly invisible) plus invisible collider boxes. Hover + tap/pinch selects the table and seats the assembly there. Panels/command bar translate with the assembly anchor and use an outward seated layout. At zero separation, the nominal collar foot meets the table (`pivotY = tableY + 0.190 m × scale`), with no display clamp/teleport.
+- **Panels & camera**: the inspector is compact by default (part title/code, `StatusPill`, R1/R2 live margins, surface/guidance/table-fit line) and **`Details`** expands the full inspector (`Hide Details` collapses). Panel placement depends on the viewpoint. In the living room, the floating layout lowers the gaze bar below the copilot bottom row and model foot, nudges copilot below onboarding, places the inspector clear of the avionics bay; seated layout keeps copilot/bar apart. On a fresh living-room launch after auto-seating, the table/model sit low in the default emulator view: move back with the emulator `S` key (1.6 s) or look down to bring table, assembly and both panels into frame. The duplicate `SURFACE · SURFACE` badge is fixed; permission state reads `SURFACE · SCENE PERMISSION REQUIRED · REFERENCE ONLY`. On emulator anchors the surface badge/row shows a separate `SIMULATED` pill and `Surface Origin = EMULATOR_SIMULATED`; the export carries `surfaceProvenance: EMULATOR_SIMULATED` and `surfaceSimulated: true`.
 - **State truth / single calculation**: a successful scan (including a cold relaunch with permission already granted, or the inspector **`Rescan`** button) auto-seats on a valid TABLE; if the assembly is deliberately floating on a detected table the badge is amber `SURFACE · TABLE READY — NOT SEATED` and table-fit/FITS stays hidden. `Reset` keeps a native seat when already seated. While seated, the app checks periodically. If it detects anchor loss the app switches to `SURFACE · TABLE LOST · RESCAN`, clears the detected evidence/candidates and offers `Rescan` (a real new probe, not a snap). If the Android `SPATIAL_DATA` permission is revoked (2 s check, anchor-loss check or Rescan callback), the app dispatches `SurfacePermissionLost` → floating reference tabletop with `SURFACE · SCENE PERMISSION REQUIRED · REFERENCE ONLY` / `Scene Permission Required`, never `TABLE_LOST`. Live margins, pin callouts, header audit, expanded constraints and sign-off export are all derived from the same effective geometry (`EffectiveGeometry` + `GeometryDiagnosisEngine`, including active computed case, variant and AVN displacement); changing variant clears the active case. Moving AVN by hand updates R1/R2, pins and the export together.
-- **Bedroom direction cue**: in `bedroom_day` a `TABLE_TOO_FAR` state shows the amber guidance text AND an amber **floor arrow** pointing along the true bearing toward the far table; the final release re-run additionally captures the bedroom auto-seat on the 0.318 m round wooden table (`method=MESH_GEOMETRY_FIT_UNLABELED`, `tableY=0.743 m`) and red refusal at the default forward pose, where the armchair hides the table (`15-bedroom-far.jpg`–`17-bedroom-alpha-red.jpg`), and at the visible-table pose where the table and cup are visible and the signed v1.0 APK seats on it (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`), alongside the `TABLE_LOST` capture (`09-table-lost.jpg`).
+- **Bedroom direction cue**: when the model is floating and a distant table is tracked, amber text and a floor arrow guide the viewer. Captures 15–17 show the initial warning, seating and refusal across separate launches. The chair partly blocks the forward views. Captures 18–22 show the table and cup clearly and the same refusal after relaunch (`b1-bedroom-visible-table.log`). Capture 09 shows the loss of the previous room’s table.
 - **Table fit / live margins**: the inspector shows `Table Fit` (nominal footprint vs usable area and, when available, four corners vs the outline inset 50 mm, contour-aware max fitting scale/explode, overflow refusal) and live `AVN↔CORE` / `OPT↔AVN` margins. A drag that hits the avionics bay updates the margins. A rejected slide keeps the previous offset. Rejected moves keep the geometry. The compact inspector and bottom bar show short amber warnings. Limits are rounded. If neither adjustment fits, the full recommendation says `re-center on TABLE / enlarge table`. On `livingroom_day`, Rev B + explode 100% + scale 1.65 is refused; Rev A 1.65 fits.
 - **Prompt safety**: negated requests (`not`, `no`, `n't`, `never`, `without`, `sauf`, …) and unknown/unnamed cases (e.g. `diagnose the weather`, `diagnose case GAMMA`) return `Unrecognized prompt — no changes applied` with zero actions; out-of-range case values return `Values out of bounds — no changes made` and never show `Infinity`. Provider probes are guarded by a mutex and a newer Rescan cancels the previous `LaunchedEffect` scan; the anchor-presence check shares the same mutex.
 
@@ -116,20 +120,20 @@ What to expect:
 
 ---
 
-## 3. Timed `<= 2 minute` judge walkthrough
+## 3. Suggested two-minute walkthrough after setup
 
 | Time | Action | What to observe |
 | :--- | :--- | :--- |
-| **0:00–0:20** | **Authorize** — scene, cold launch & `Place it on my table` | Select the scene with `pico-cli emulator config set background livingroom_day` (or the emulator UI), install/launch the signed APK with `pico-cli app install` / `pico-cli app launch`. `ORBITAL-DOCK-M4` renders in Mixed Stage (`USDZ PBR 5/5`, Rev A 2 warnings). On the Quick start card press **`Place it on my table`** → PICO dialog **`Allow`** (no `pm grant`). The probe runs automatically (`TABLE_READY`) and seats on the living-room TABLE (`DEVICE_SPATIAL_SURFACE`, contour 32 points). |
+| **0:00–0:20** | **Authorize** — first launch in the living room | Start with the signed app installed and Livingroom Day selected. Press **Place it on my table** and **Allow** if requested. If access is already granted, wait for the scan. The probe runs automatically (`TABLE_READY`) and seats on the living-room TABLE (`DEVICE_SPATIAL_SURFACE`, contour 32 points). |
 | **0:20–0:35** | **Start card** | The eye-level card appears (`Seated on your table` / `Look down, or step back (S in the emulator)` / `Got it`). It is visible in the emulator. Press **Got it** or continue. |
 | **0:35–0:50** | **Step back** | Hold emulator `S` for 1.6 s. The card hides and the seated model, green tabletop contour, inspector, Copilot panel and gaze bar enter view. Confirm native `TABLE 1.56 × 0.93 m` in the inspector and `SIMULATED` provenance. |
 | **0:50–1:15** | **ALPHA** | Press **`ALPHA`** under *Computed diagnosis cases (offline rule-based)*. The **room-constrained plan** leads the card: requested→planned scale/explode, max fitting scale/explode and any overrun in centimetres (contour amber if reduced, red if refused). Findings show R1 `−0.50 / 30.00 / −30.5 mm / WARN`, R2 `0.00 / 25.00 / −25.0 mm / WARN`; source `RULE_BASED_OFFLINE`, provider `offline-rule-diagnosis-v1`, inputs `AVN X=-140.0 mm, OPT Y=155.0 mm`. Press **`Apply plan`**: AVN selected, explode ≈ 62%, X section depth ≈ 0.355, envelopes/pins ON, yaw −24°. |
 | **1:15–1:40** | **BETA** | Press **`BETA`** → distinct findings R1 `34.50 / 30.00 / +4.5 mm / PASS`, R2 `−13.00 / 25.00 / −38.0 mm / WARN`; press **`Apply plan`**: OPT selected, explode ≈ 69%, Y section depth ≈ 0.632, yaw −32°. |
-| **1:40–2:00** | **Export & verify** | Press **`Export Sign-Off`**. The receipt shows an amber warning. The app logs `Exported Engineering Sign-Off Brief -> files/signoff_orbital_dock_m4.json (7083 bytes, REV A, 4/5 PASS (1 WARN), OFFLINE_COMPUTED, 19 DSL ops)`. A separate debug export is readable via `run-as` (`roomPlan` with requested/planned scale+explode, max fitting values and overrun; `surfacePlacement`; `copilotPlans`); the release APK has no `run-as`. |
+| **1:40–2:00** | **Export & verify** | Press **`Export Sign-Off`**. The receipt shows an amber warning. Look for `Exported Engineering Sign-Off Brief -> files/signoff_orbital_dock_m4.json` and `4/5 PASS (1 WARN)`. File size and command count depend on prior actions. A separate debug export is readable via `run-as` (`roomPlan` with requested/planned scale+explode, max fitting values and overrun; `surfacePlacement`; `copilotPlans`); the release APK has no `run-as`. |
 
-**Optional — museum room (1.00 × 1.00 m table, exact release re-run):**
+**Optional — museum room (1.00 × 1.00 m table, approximate keyboard route):**
 1. `pico-cli emulator config set background museum_day`, reset the camera, relaunch and grant access if prompted. The initial view shows TABLE TOO FAR at 14.5 m. Turn left about 35°, hold **W** for 10.8 s, then relaunch there for a fresh scan (logs `b1-museum-probe-far.log`, `b1-museum-move.log`, `b1-museum-seated.log`).
-2. Press **`Scale +`** four times until the HUD reads **`1.65x`**, then **`ALPHA`**. The amber ALPHA proposal shows **62% → 18%** and **+15.7 cm** for the requested view. (`11-museum-far.jpg`–`14-museum-alpha-amber.jpg`, `b1-museum-alpha.log`).
+2. Press **`Scale +`** four times until the HUD reads **`1.65x`**, then **`ALPHA`**. The amber ALPHA proposal shows **62% → 18%** and **+15.7 cm** for the requested view (`11-museum-far.jpg`–`14-museum-alpha-amber.jpg`, `b1-museum-alpha.log`).
 
 **Optional — bedroom scene (round wooden table 0.318 × 0.318 m):**
 1. `pico-cli emulator config set background bedroom_day`, reset the camera, relaunch and grant access if prompted. Default probe logs `TABLE_TOO_FAR` at `3.396 m`. The room has a small round wooden table 0.318 m beside the armchair (with a cup on it); the app matches a mesh surface to a nearby TABLE anchor.
@@ -143,9 +147,9 @@ pico-cli camera move --text "move left 4 meters then move backward 0.5 meters th
 
 The round table and its cup are visible in the foreground; the app seats the assembly on it (`PROBE ... nearestTable=1.377 m`, `DECISION ... tableTopY=0.743 center=(0.106,-1.629) size=(0.318,0.318) method=MESH_GEOMETRY_FIT_UNLABELED`, `DEVICE_SPATIAL_SURFACE pivotY=0.93313736`), and `ALPHA` shows the red **`ROOM-CONSTRAINED PLAN · REFUSED`** at **`+42.0 cm`** (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`).
 
-**Known v1.0 issue (bedroom):** one run lost the bedroom table after about twenty seconds (23.1 s measured in the v1.0 first run: seat at `18:38:12.288`, `SURFACE_LOST surfaceId=PICO-MESH-22BA0143 discovery=TABLE_LOST` at `18:38:35.414`, see [`evidence/b1-bedroom-visible-table-first-run.log`](evidence/b1-bedroom-visible-table-first-run.log)), then the app displays its table-lost state (`SURFACE · TABLE LOST · RESCAN`). Launch **`ALPHA`** right after seating (within that window). If the table is lost, tap **`Rescan`** in the inspector to probe and seat again, then launch **`ALPHA`** immediately; the Quick start card with **`Place it on my table`** is hidden once the assembly has been seated, so that button is not available in the table-lost state. The fix is outside this signed build.
+**Known v1.0 issue (bedroom):** in one run, the app lost the table 23.1 s after seating (18:38:12.288 to 18:38:35.414, see [the first-run log](evidence/b1-bedroom-visible-table-first-run.log)) and showed its table-lost state (`SURFACE · TABLE LOST · RESCAN`). Launch **`ALPHA`** right after seating (within that window). If the table is lost, tap **`Rescan`** in the inspector to probe and seat again, then launch **`ALPHA`** immediately; the Quick start card with **`Place it on my table`** is hidden once the assembly has been seated, so that button is not available in the table-lost state. The fix is outside this signed build.
 
-Optional tests in the living room — press **`+5 mm TEST`** for the red INFEASIBLE card (target +5.0 mm, best achievable −18.5 mm, shortfall 23.5 mm, limiting R1, actions none, `Close` only); use **AVN/OPT** or **R1/R2** step buttons for a CUSTOM case; toggle **Envelopes**, **3D Pins (2)**, **Section Cut**, **Rev B · 0 Adv**; measure a far table on `bedroom_day`; tap **`Rescan`**. Invalid case values return `Values out of bounds — no changes made`. Dragging `M4-AVN-210` in 3D was not verified on the signed release: guest drag injection did not hit a 3D part; the same reducer path is covered by JVM tests and the debug-only `MOVE_AVN` command.
+Optional tests after the main route — press **`+5 mm TEST`** for the red INFEASIBLE card (target +5.0 mm, best achievable −18.5 mm, shortfall 23.5 mm, limiting R1, actions none, `Close` only); use **AVN/OPT** or **R1/R2** step buttons for a CUSTOM case; toggle **Envelopes**, **3D Pins (2)**, **Section Cut**, **Rev B · 0 Adv**; measure a far table on `bedroom_day`; tap **`Rescan`**. Invalid case values return `Values out of bounds — no changes made`. Dragging `M4-AVN-210` in 3D was not verified on the signed release: guest drag injection did not hit a 3D part; the same reducer path is covered by JVM tests and the debug-only `MOVE_AVN` command.
 
 ---
 
@@ -171,37 +175,37 @@ These presets and the computed engine use separate evidence sets; the UI/export 
 - **Amb / SFX**: toggle ambient bed / mute spatial cues.
 
 ```bash
-CMD="adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_COMMAND"
+CMD=(adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_COMMAND)
 
 # Computed diagnosis (two-step confirmation)
-$CMD --es cmd CASE_DIAGNOSE --es case ALPHA
-$CMD --es cmd DIAGNOSIS_CONFIRM
-$CMD --es cmd CASE_DIAGNOSE --es case BETA
-$CMD --es cmd DIAGNOSIS_CONFIRM
-$CMD --es cmd CASE_DIAGNOSE --es case INFEASIBLE
-$CMD --es cmd DIAGNOSIS_CONFIRM   # no-op, state unchanged
-$CMD --es cmd DIAGNOSIS_DISMISS
-$CMD --es cmd CASE_DIAGNOSE --es case CUSTOM --es avn_dx_mm -120 --es opt_y_mm 180
-$CMD --es cmd CASE_OVERRIDE --es avn_dx_mm -120 --es opt_y_mm 180
+"${CMD[@]}" --es cmd CASE_DIAGNOSE --es case ALPHA
+"${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM
+"${CMD[@]}" --es cmd CASE_DIAGNOSE --es case BETA
+"${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM
+"${CMD[@]}" --es cmd CASE_DIAGNOSE --es case INFEASIBLE
+"${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM   # no-op, state unchanged
+"${CMD[@]}" --es cmd DIAGNOSIS_DISMISS
+"${CMD[@]}" --es cmd CASE_DIAGNOSE --es case CUSTOM --es avn_dx_mm -120 --es opt_y_mm 180
+"${CMD[@]}" --es cmd CASE_OVERRIDE --es avn_dx_mm -120 --es opt_y_mm 180
 
 # Surface probes
-$CMD --es cmd SURFACE_PROBE --es probe planes
-$CMD --es cmd SURFACE_PROBE --es probe mesh
-$CMD --es cmd SURFACE_PROBE --es probe both
-$CMD --es cmd SURFACE_SCAN
-$CMD --es surface snap
+"${CMD[@]}" --es cmd SURFACE_PROBE --es probe planes
+"${CMD[@]}" --es cmd SURFACE_PROBE --es probe mesh
+"${CMD[@]}" --es cmd SURFACE_PROBE --es probe both
+"${CMD[@]}" --es cmd SURFACE_SCAN
+"${CMD[@]}" --es surface snap
 
 # Historical presets / direct controls
-$CMD --es cmd SCENARIO --es scenario FULL_CLEARANCE_AUDIT
-$CMD --es cmd SELECT_PART --es part M4-OPT-402
-$CMD --es cmd SET_VARIANT --es value REV_B
-$CMD --es cmd SET_EXPLODE --es value 1.0
-$CMD --es cmd SET_SCALE --es value 1.65
-$CMD --es cmd MOVE_AVN --es dx_mm 30 --es dy_mm -20
+"${CMD[@]}" --es cmd SCENARIO --es scenario FULL_CLEARANCE_AUDIT
+"${CMD[@]}" --es cmd SELECT_PART --es part M4-OPT-402
+"${CMD[@]}" --es cmd SET_VARIANT --es value REV_B
+"${CMD[@]}" --es cmd SET_EXPLODE --es value 1.0
+"${CMD[@]}" --es cmd SET_SCALE --es value 1.65
+"${CMD[@]}" --es cmd MOVE_AVN --es dx_mm 30 --es dy_mm -20
 # debug-only reducer fixture (not the runtime pose source):
-$CMD --es cmd VIEWER_POSE --es x -2.05 --es z -0.45
-$CMD --es cmd export_signoff
-$CMD --es cmd RESET
+"${CMD[@]}" --es cmd VIEWER_POSE --es x -2.05 --es z -0.45
+"${CMD[@]}" --es cmd export_signoff
+"${CMD[@]}" --es cmd RESET
 ```
 
 Log markers:
@@ -214,7 +218,7 @@ Log markers:
 - `SpatialSpecSurface: COORD_CONVERSION rootId=... rawOriginContent=... viewer=(...) viewerPoseAvailable=true`
 - `SpatialSpecStage: PERMISSION_REVOKED ... -> SurfacePermissionLost`
 
-Debug-only test commands (`VIEWER_POSE` as a reducer fixture, `SET_VARIANT`, `SET_EXPLODE`, `SET_SCALE`, `MOVE_AVN`) exist only in the debug source set; runtime viewer pose comes from `HMDTrackingProvider`. The signed release has no receiver and no `ACTION_SPATIAL_COMMAND` string.
+Only the debug build registers the ADB command receiver. Its viewer pose command is a test fixture; runtime viewer pose comes from `HMDTrackingProvider`. The signed release has no receiver and no `ACTION_SPATIAL_COMMAND` string.
 
 ---
 
@@ -222,7 +226,7 @@ Debug-only test commands (`VIEWER_POSE` as a reducer fixture, `SET_VARIANT`, `SE
 
 See [SCENE-UNDERSTANDING-AND-EMULATOR-MATRIX.md](SCENE-UNDERSTANDING-AND-EMULATOR-MATRIX.md) for the full matrix.
 
-- **Verified on emulator**: SDK 6.3.4 build, cold install/launch, 5 USDZ parts, ECS audio attach, scene probe APIs, thin contour + compact panels, permission-revoked relaunch, computed diagnosis flows, room-plan foreground/amber-red tones, sign-off export with `roomPlan`, signed release packaging and on-screen signed-release journey. On final `816cc69a…` (tests 93/93 debug, 81/81 release): `Place it on my table` → `Allow` → auto-seat, step back, ALPHA propose→Apply plan, BETA propose→Apply plan, Export (`7083 bytes, REV A, 4/5 PASS (1 WARN), OFFLINE_COMPUTED, 19 DSL ops`), cold relaunch auto-seat, table lost, UI Rescan new scan, museum table auto-seat + 1.65× + ALPHA amber plan, and bedroom auto-seat on the 0.318 m round wooden table + ALPHA red refusal at both the forward pose (armchair hides the table; assembly appears to float above it) and the visible-table pose (`18`–`22`, `b1-bedroom-visible-table.log`); captures `docs/evidence/01…22*.jpg`, logs `docs/evidence/runtime-session.log`, `build-and-verify.log` and `b1-*`/`b2-scene-command.log`.
+- **Verified on emulator**: SDK 6.3.4 build, cold install/launch, 5 USDZ parts, ECS audio attach, scene probe APIs, thin contour + compact panels, permission-revoked relaunch, computed diagnosis flows, room-plan foreground/amber-red tones, sign-off export with `roomPlan`, signed release packaging and on-screen signed-release journey. On final `816cc69a…` (tests 93/93 debug, 81/81 release): `Place it on my table` → `Allow` → auto-seat, step back, ALPHA propose→Apply plan, BETA propose→Apply plan, Export (`7083 bytes, REV A, 4/5 PASS (1 WARN), OFFLINE_COMPUTED, 19 DSL ops`), cold relaunch auto-seat, table lost, UI Rescan new scan, museum table auto-seat + 1.65× + ALPHA amber plan, and bedroom auto-seat on the 0.318 m round wooden table + ALPHA red refusal in both the partly obstructed forward view and the clear view (`18`–`22`, `b1-bedroom-visible-table.log`); captures `docs/evidence/01…22*.jpg`, logs `docs/evidence/runtime-session.log`, `build-and-verify.log` and `b1-*`/`b2-scene-command.log`.
 - **Not verified**: physical PICO OS 6 headset optical/depth sensors, real-room table measurement with a tape, hardware binaural HRTF listening, real 3D pointer drag via Test Server guest drag (guest drag did not hit a 3D part; same reducer action validated by tests/debug `MOVE_AVN`), and store-ready publication. No physical headset was connected in this pass. The release runs used PICO CLI camera moves and relaunches. Keyboard timings are approximate (keyboard speed measured at 1.12 m/s); physical headset approach remains untested. The bedroom table is partly obscured in the forward view and visible at the documented PICO CLI 1.0.0 pose.
 - **VST background vs surface**: the emulator scene background is a backdrop; surface claims come only from granted Sense API anchors or the explicitly labelled reference tabletop.
 - **Gemini**: historical live proof is separate (`docs/LIVE-COPILOT-DEMO.md`, Emulator 6.2.1 archive). Current debug build keeps live Gemini 4 behind explicit consent (off by default) plus loopback relay token; release has no network permission and no live Gemini client.
