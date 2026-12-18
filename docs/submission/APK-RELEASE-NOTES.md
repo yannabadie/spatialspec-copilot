@@ -48,7 +48,7 @@ adb shell am start -W -n com.yannabadie.spatialspeccopilot/.platform.LaunchActiv
 - Offline deterministic diagnosis (`OFFLINE · COMPUTED`): ALPHA, BETA, CUSTOM, +5 mm INFEASIBLE branch; explicit confirmation (`Apply plan` / `Dismiss`).
 - Room-constrained plans: tabletop contour from mesh vertices in a ±2 cm top band (up to 32 hull points); scale/explode checked with a 50 mm inset; amber reduction / red refusal; room plan included in sign-off export.
 - Part Inspector, Copilot panel, 3D measure pins, section cuts, Rev A/B comparison, Engineering Sign-Off Brief (JSON) export, spatial audio graph, gesture/gaze controls.
-- Release hardening: no INTERNET permission, no debug Gemini/HTTP code in release, backup disabled, debug-only receiver removed.
+- Release hardening: no INTERNET permission, no Gemini client or HTTP transport, backup disabled, debug-only receiver removed.
 
 ## Known limits
 
