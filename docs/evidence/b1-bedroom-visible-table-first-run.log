@@ -1,0 +1,44 @@
+=== B1 bedroom visible-table — first v1.0 run — 2026-12-18 (18:37-18:38 CET)
+APK: SpatialSpec-Copilot-v1.0-release.apk (release asset)
+APK SHA-256: 816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc
+Emulator: PICO Emulator 6.3.1 (guest runtime 6.3.0-rls.20261209, API 36)
+PICO CLI: pico-cli/1.0.0 (public) darwin-arm64
+Scene: bedroom_day at the visible-table pose (position [-4, 0, 0.5], yaw right 25 deg, pitch down 29 deg)
+Result: seated at 18:38:12.288, then TABLE_LOST observed at 18:38:35.414 (23.1 s after the seat).
+
+=== Saved adb logcat excerpt of the first run, through the seated state (18:37:38.000-18:38:12.297) ===
+--------- beginning of main
+12-18 18:37:38.000  3905  3905 I SpatialSpecAudio: Android SoundPool/MediaPlayer fallback initialized (11 WAV assets ready)
+12-18 18:37:38.004  3905  3905 I SpatialSpecAudio: Ambient loop active via Android MediaPlayer (gain=0.52)
+12-18 18:37:38.040  3905  3905 I SpatialSpecStage: HMD_PROVIDER started=true support=SUPPORTED state=STARTED restartNonce=0
+12-18 18:37:38.090  3905  3905 I SpatialSpecStage: COORD_ROOT originId=1048576 contentLocalSpace=Entity {entityId = 100000, hashCode = 141547661}
+12-18 18:37:38.279  3905  3905 I SpatialSpecStage: HMD_POSE raw=(0.000,1.650,0.000) content=(0.000,1.650,-0.256) poseAvailable=true
+12-18 18:37:38.328  3905  4028 I SpatialSpecSurface: COORD_CONVERSION rootId=1048576 rawOriginContent=(0.000,0.000,-0.256) viewer=(0.000,1.650,-0.256) viewerPoseAvailable=true
+12-18 18:37:38.328  3905  4028 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=DENIED planeState=INITIALIZED meshState=INITIALIZED observedMs=291 calmMs=1500 maxWaitMs=15000 planes=0 meshes=0 tables=0 floors=0 other=0 tableCandidates=0 nearestTable=n/a m discovery=PERMISSION_REQUIRED runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=PERMISSION_DENIED
+12-18 18:37:38.328  3905  4028 I SpatialSpecSurface: SpatialSpecSurface DECISION source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableTopY=1.140 center=(-0.020,-1.400) size=(0.660,0.460) method=REFERENCE_TABLETOP detected=false discovery=PERMISSION_REQUIRED reason=PERMISSION_DENIED [spatialPlatform=true, emulator=true, perm=DENIED, permRequested=false, planeState=INITIALIZED, meshState=INITIALIZED, config=both, observedMs=291, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=0, meshes=0, tables=0, floors=0, other=0, nearestTable=n/a m, discovery=PERMISSION_REQUIRED, fallbackReason=PERMISSION_DENIED]
+12-18 18:37:38.330  3905  3905 I SpatialSpecStage: SURFACE_STATE mode=FLOATING_STAGE source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableY=1.14 center=(-0.02,-1.4) size=(0.66,0.46) pivotY=1.43 assemblyScale=1.0 discovery=PERMISSION_REQUIRED candidates=0 selectedCandidate=none rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=4 permission=NOT_REQUESTED fallbackReason=PERMISSION_DENIED
+12-18 18:37:38.428  3905  3905 I SpatialSpecStage: M4-STR-010: loaded native models/m4_str_010_collar.usdz
+12-18 18:37:38.508  3905  3905 I SpatialSpecStage: M4-FLD-104: loaded native models/m4_fld_104_core.usdz
+12-18 18:37:38.620  3905  3905 I SpatialSpecStage: M4-AVN-210: loaded native models/m4_avn_210_avionics.usdz
+12-18 18:37:38.703  3905  3905 I SpatialSpecStage: M4-THM-305: loaded native models/m4_thm_305_radiator.usdz
+12-18 18:37:38.787  3905  3905 I SpatialSpecStage: M4-OPT-402: loaded native models/m4_opt_402_lidar.usdz
+12-18 18:37:38.805  3905  3905 I SpatialSpecStage: ORBITAL-DOCK-M4 mesh pipeline ready: USDZ PBR 5/5
+12-18 18:37:39.004  3905  3905 I SpatialSpecAudio: Ambient loop active via Android MediaPlayer (gain=0.52)
+12-18 18:37:39.004  3905  3905 I SpatialSpecStage: STAGE_USABLE_READY usdzParts=5 panels=6 guidanceArrow=true
+12-18 18:37:39.121  3905  3905 I SpatialSpecAudio: PICO Spatial SDK 6.3.4 ECS audio graph attached: 1 AmbientAudioComponent + 10 ObjectAudioComponent 3D emitters
+12-18 18:37:39.129  3905  3905 I SpatialSpecAudio: Ambient loop active via ECS AmbientAudioComponent (gain=0.52)
+12-18 18:37:56.793  3905  3905 I SpatialSpecAudio: Ambient loop paused
+12-18 18:38:08.869  3905  3905 I SpatialSpecAudio: Ambient loop active via ECS AmbientAudioComponent (gain=0.52)
+12-18 18:38:08.918  3905  3963 I SpatialSpecSurface: COORD_CONVERSION rootId=1048576 rawOriginContent=(0.000,0.000,-0.256) viewer=(0.000,1.650,-0.256) viewerPoseAvailable=true
+12-18 18:38:12.288  3905  3941 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=3386 calmMs=1500 maxWaitMs=15000 planes=57 meshes=48 tables=3 floors=2 other=100 tableCandidates=1 nearestTable=1.377 m discovery=TABLE_READY runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=NONE
+12-18 18:38:12.288  3905  3941 I SpatialSpecSurface: SpatialSpecSurface DECISION source=MESH_ANCHOR surfaceId=PICO-MESH-22BA0143 tableTopY=0.743 center=(0.106,-1.629) size=(0.318,0.318) method=MESH_GEOMETRY_FIT_UNLABELED anchorUuid=22ba0143-acc3-47df-8000-0000000000b2 detected=true discovery=TABLE_READY candidates=1 distance=1.377 m [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=3386, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=57, meshes=48, tables=3, floors=2, other=100, nearestTable=1.38 m, discovery=TABLE_READY]
+12-18 18:38:12.288  3905  3905 I SpatialSpecStage: SURFACE_STATE mode=FLOATING_STAGE source=MESH_ANCHOR surfaceId=PICO-MESH-22BA0143 tableY=0.74313736 center=(0.106350854,-1.6289785) size=(0.31772348,0.31772184) pivotY=1.43 assemblyScale=1.0 discovery=TABLE_READY candidates=1 selectedCandidate=PICO-MESH-22BA0143 rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=32 permission=GRANTED fallbackReason=NONE
+12-18 18:38:12.288  3905  3905 I SpatialSpecStage: SURFACE_STATE mode=DEVICE_SPATIAL_SURFACE source=MESH_ANCHOR surfaceId=PICO-MESH-22BA0143 tableY=0.74313736 center=(0.106350854,-1.6289785) size=(0.31772348,0.31772184) pivotY=0.93313736 assemblyScale=1.0 discovery=TABLE_READY candidates=1 selectedCandidate=PICO-MESH-22BA0143 rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=32 permission=GRANTED fallbackReason=NONE
+12-18 18:38:12.297  3905  3905 I SpatialSpecAudio: Played 3D ECS SFX sfx_surface_snap at (+0.11, +0.74, -1.63) m (gain=0.92)
+
+
+=== Same first-run adb logcat stream, observed live after the saved excerpt ===
+12-18 18:38:35.414  3905  3905 I SpatialSpecStage: SURFACE_LOST surfaceId=PICO-MESH-22BA0143 discovery=TABLE_LOST
+12-18 18:38:35.414  3905  3905 I SpatialSpecStage: SURFACE_STATE mode=FLOATING_STAGE source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableY=1.14 center=(-0.02,-1.4) size=(0.66,0.46) pivotY=1.43 assemblyScale=1.0 discovery=TABLE_LOST candidates=0 selectedCandidate=none rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=4 permission=GRANTED fallbackReason=NONE
+12-18 18:38:46.270  3905  3905 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(ALPHA, status=CANDIDATE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=ALPHA status=CANDIDATE inputHash=44f2d381cb8cd543148bfd675f8f55793852e3fc2d1a634a33a468f45b934fd5 bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=none pending=true
+12-18 18:38:46.271  3905  3905 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=ALPHA status=CANDIDATE inputHash=44f2d381cb8cd543148bfd675f8f55793852e3fc2d1a634a33a468f45b934fd5 0ms actions=6
