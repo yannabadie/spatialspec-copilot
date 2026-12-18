@@ -14,7 +14,7 @@ SpatialSpec Copilot puts a five-part docking assembly on your table and checks i
 
 Everything runs offline. The release build does not ask for internet access.
 
-The requested 62% exceeds usable width by 15.7 cm. ALPHA proposes 18%. See the [museum](docs/evidence/probe-museum-alpha-165.json) and [bedroom](docs/evidence/probe-bedroom-alpha.json) debug exports and the signed results in `docs/evidence/11-museum-far.jpg`–`22-bedroom-visible-table-alpha-red.jpg`. The chair partly obscures the 0.318 m round table in the two forward views. At the visible-table PICO CLI 1.0.0 pose (command under *Optional — bedroom scene*) the signed v1.0 APK seats on the round table. ALPHA then shows `REFUSED` at `+42.0 cm` (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `docs/evidence/b1-bedroom-visible-table.log`).
+At 1.65x in the museum, the requested separation exceeds the usable width by 15.7 cm. ALPHA proposes 18% instead of 62%. See the [museum](docs/evidence/probe-museum-alpha-165.json) and [bedroom](docs/evidence/probe-bedroom-alpha.json) debug exports and the signed results in `docs/evidence/11-museum-far.jpg`–`22-bedroom-visible-table-alpha-red.jpg`. The chair partly obscures the 0.318 m round table in the two forward views. At the visible-table PICO CLI 1.0.0 pose (command under *Optional — bedroom scene*) the signed v1.0 APK seats on the round table. ALPHA then shows `REFUSED` at `+42.0 cm` (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `docs/evidence/b1-bedroom-visible-table.log`).
 
 ## Challenges we ran into
 
