@@ -40,20 +40,39 @@ All 5 `.usdz` parts and 11 48 kHz `.wav` assets are packaged uncompressed for di
 
 ## 2. Emulator startup & cold install (PICO Emulator 6.3.1)
 
-Start the `Pico_Emulator_6_3_1` AVD via the PICO Emulator app (`PICO Emulator.app`) or PICO Developer Center with `-gpu angle_indirect`, `ANGLE_DEFAULT_PLATFORM=vulkan`, `-allow-host-audio`, `-writable-system`, and `AEMU_TEST_SERVER_PORT=20178` (used for test-server background screenshots). On the tested machine the 6.3.1 bundle had no `-no-window` headless mode; the emulator was run on an agent virtual display. Wait for `adb devices` to list `emulator-5554 device`.
+### PICO CLI 1.0.0 (required for `pico-cli emulator config set background`)
+
+`pico-cli emulator config set background <scene>` exists only in **PICO CLI 1.0.0**, the latest public version of the `@picoxr/pico-cli` npm package (`1.0.0`; PICO CLI 0.7.0 fails with `Error: Unknown command: emulator config set background`). Install or update it with:
+
+```bash
+npm install -g @picoxr/pico-cli@1.0.0
+export PATH="$(npm prefix -g)/bin:$PATH"   # put the npm global bin directory on PATH
+pico-cli --version                          # expected: pico-cli/1.0.0 ...
+```
+
+If `pico-cli` is not found or is an older version, check `npm prefix -g` and add its `bin` directory to your `PATH` (the package binary is `pico-cli`). No other scene command is available in 0.7.0.
+
+**Fallback — choose the scene in the PICO Emulator window (no CLI):** open the emulator window, click the landscape icon in the left sidebar to open **Environment Preview**, then select **Livingroom Day** (the same list holds the museum and bedroom scenes). The emulator log confirms `setScene: requested=...` and `SWITCH_MR_SCENE sceneCode=...` (the `livingroom_day` scene was exercised this way with `sceneCode=2`). Relaunch the app after the scene change, as with the CLI command.
+
+Start the `Pico_Emulator_6_3_1` AVD via the PICO Emulator app (`PICO Emulator.app`) or PICO Developer Center with `-gpu angle_indirect`, `ANGLE_DEFAULT_PLATFORM=vulkan`, `-allow-host-audio`, `-writable-system`, and `AEMU_TEST_SERVER_PORT=20178` (used for test-server background screenshots). The 6.3.1 bundle has no `-no-window` headless mode; run the emulator window on a desktop or virtual display. Wait for `adb devices` to list `emulator-5554 device`.
 
 ```bash
 # Tested scene-selection command on PICO Emulator 6.3.1 / PICO CLI 1.0.0:
 pico-cli emulator config set background livingroom_day     # also museum_day, bedroom_day
-pico-cli app install releases/SpatialSpec-Copilot-v1.0-release.apk --replace   # or app/build/outputs/apk/release/app-release.apk
+# The signed APK is not stored in the public repository: download the release asset
+# SpatialSpec-Copilot-v1.0-release.apk from the GitHub release page (link below),
+# verify its SHA-256, then install the downloaded file:
+pico-cli app install SpatialSpec-Copilot-v1.0-release.apk --replace
 pico-cli app launch com.yannabadie.spatialspeccopilot
-# Equivalent ADB path:
+# Equivalent ADB path (after downloading the same release asset):
 adb logcat -c
 adb uninstall com.yannabadie.spatialspeccopilot || true
-adb install app/build/outputs/apk/release/app-release.apk
+adb install SpatialSpec-Copilot-v1.0-release.apk
 adb shell am start -W -n com.yannabadie.spatialspeccopilot/.platform.LaunchActivity
 adb logcat -d -s SpatialSpecStage SpatialSpecAudio SpatialSpecSurface
 ```
+
+Release asset download: **[LINK]** (`SpatialSpec-Copilot-v1.0-release.apk`, 33,417,114 B, SHA-256 `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`). The repository only carries the `.sha256` file; the APK itself is attached to the release.
 
 Dated verification of all three scenes and of `pico-cli app install` / `pico-cli app launch` on the signed APK: [`docs/evidence/b2-scene-command.log`](evidence/b2-scene-command.log).
 
