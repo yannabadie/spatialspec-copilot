@@ -181,7 +181,7 @@ CMD=(adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_
 
 ### Computed geometries (calculated analytically, not hard-coded answers)
 
-Base boxes (metres, full extents from the authored USDZ models): `STR (0.20×0.045×0.20) @ (0,−0.16,0)`, `CORE (0.140×0.226×0.140) @ (0,−0.01,0)`, `AVN (0.141×0.120×0.113) @ (−0.16,0.01,0.02)`, `THM (0.15×0.185×0.042) @ (0.165,0.015,−0.01)`, `OPT (0.130×0.170×0.130) @ (0,0.16,0)`. The collar foot datum is `−0.190 m` below the assembly pivot (USDZ local z min −0.0299 m + basePosition −0.16 m).
+Base boxes (metres; the CORE, AVN and OPT boxes are the full extents of the authored USDZ models, the STR and THM boxes are simplified and differ from their models): `STR (0.20×0.045×0.20) @ (0,−0.16,0)`, `CORE (0.140×0.226×0.140) @ (0,−0.01,0)`, `AVN (0.141×0.120×0.113) @ (−0.16,0.01,0.02)`, `THM (0.15×0.185×0.042) @ (0.165,0.015,−0.01)`, `OPT (0.130×0.170×0.130) @ (0,0.16,0)`. The collar foot datum is `−0.190 m` below the assembly pivot (USDZ local z min −0.0299 m + basePosition −0.16 m).
 
 Rules: **R1** AVN↔CORE along X, required **30.0 mm** (HV harness bend-radius routing minimum); **R2** OPT↔AVN along Y, required **25.0 mm** (optical FOV-cone keep-out). Rev A nominal gaps are **19.5 mm** and **5.0 mm** (margins −10.5 / −20.0 mm); Rev B offsets (−42 mm AVN X, −18 mm AVN Y, +32 mm OPT Y) give **61.5 mm / 55.0 mm** (margins +31.5 / +30.0 mm). Formula: signed AABB gap along the rule axis → `measuredMm`, `marginMm = measuredMm − requiredMm`; PASS at ≥ −0.0001 mm, else WARN; interface coordinate and section depth derived from the AABB faces.
 
@@ -221,9 +221,12 @@ Detailed dated evidence is in [`docs/evidence/README.md`](docs/evidence/README.m
 ## AI tools & models (disclosure)
 
 - **Orca** — orchestrated the isolated AI worker sessions and git worktrees used to plan, implement, review and test the project.
-- **DeepSeek V4.1 Flash** — implemented the PICO Spatial SDK 6.3.4 migration, runtime and review fixes, evidence runs and film v3/v3.1 scripts.
+- **Gemini models in Antigravity CLI, including Gemini 4 Carbon and Gemini 4 Neon** — built the first app version on 1–3 December: mixed stage and 3D assembly, spatial DSL and section cut, PBR models and onboarding, spatial audio, hands/gaze input and surface placement, offline sign-off export, licensing and the first workflow logs.
+- **GPT-6.2 Sol (Codex CLI)** — wired and checked the debug-only live Gemini path on 17 December: debug network settings, host relay, and the test and capture scripts.
+- **DeepSeek V4.1 Flash** — implemented the PICO Spatial SDK 6.3.4 migration, runtime and review fixes, evidence runs, text corrections and film v3/v3.1 scripts.
 - **Claude Opus 5.5** — adversarial critical review of the final dossier and submission materials.
-- **Claude Fable 5.2** — wrote the 17 December recovery plan for the final submission.
+- **Claude Fable 5.2** — wrote the 17 December recovery plan for the final submission and did the last read of the public v1.0 texts.
+- **GPT-6.3 Astra (Codex CLI)** — reviewed the public v1.0 texts on 18 December; its wording fixes are applied in this repository.
 - **SubQ Savant 1.4** — read the competition rules, README, judge guide, Devpost draft and narration for rule compliance.
 - **SubQ Snap 1.3** — visual QA on 16 film frames and blind ranking of anonymized README/Devpost texts.
 - **Gemini 3.8 Flash TTS via Vertex AI** — synthesized the film v3 narration voice (`ygn-voice narrateur-cinema`).
