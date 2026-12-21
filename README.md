@@ -41,7 +41,7 @@ A 2:34.49 capture from the signed release on **PICO Emulator 6.3.1** (SDK 6.3.4 
 
 ```bash
 pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees"
-# resulting pose: position [-4, 0, 0.5], rotation [0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928]
+# resulting pose: position -4, 0, 0.5 and rotation quaternion 0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928
 ```
 
 The round table and its cup are then visible in the foreground; the signed v1.0 APK seats on it (`nearestTable=1.377 m`, `pivotY=0.933 m`) and `ALPHA` shows the red **`ROOM-CONSTRAINED PLAN · REFUSED`** at **`+42.0 cm`** (`docs/evidence/18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`). **Known v1.0 issue (bedroom):** in one bedroom run the app lost the table after 23.1 s and displayed its table-lost state (`SURFACE · TABLE LOST · RESCAN`). Launch **`ALPHA`** right after seating (within that window). If the table is lost, tap **`Rescan`** in the inspector to probe and seat again, then launch **`ALPHA`** immediately; the Quick start card with **`Place it on my table`** is hidden once the assembly has been seated, so that button is not available in the table-lost state. The fix is outside this signed build.
@@ -70,8 +70,10 @@ The signed release APK installs directly with `adb install` and is the judge art
 
 ```bash
 export SPATIALSPEC_KEYSTORE="<keystore-path-outside-repo>"
-export SPATIALSPEC_KEYSTORE_PASS="<password>"   # or export SPATIALSPEC_KEYCHAIN_SERVICE="<keychain-service>"
-./scripts/build-jury-apk.sh     # builds, runs apksigner verify and SHA-256
+# password, or alternatively: export SPATIALSPEC_KEYCHAIN_SERVICE="<keychain-service>"
+export SPATIALSPEC_KEYSTORE_PASS="<password>"
+# builds, then runs apksigner verify and prints the SHA-256
+./scripts/build-jury-apk.sh
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs \
   app/build/outputs/apk/release/app-release.apk
 shasum -a 256 app/build/outputs/apk/release/app-release.apk
@@ -224,8 +226,8 @@ Detailed dated evidence is in [`docs/evidence/README.md`](docs/evidence/README.m
 - **Gemini models in Antigravity CLI, including Gemini 4 Carbon and Gemini 4 Neon** — built the first app version on 1–3 December: mixed stage and 3D assembly, spatial DSL and section cut, PBR models and onboarding, spatial audio, hands/gaze input and surface placement, offline sign-off export, licensing and the first workflow logs.
 - **GPT-6.2 Sol (Codex CLI)** — wired and checked the debug-only live Gemini path on 17 December: debug network settings, host relay, and the test and capture scripts.
 - **DeepSeek V4.1 Flash** — implemented the PICO Spatial SDK 6.3.4 migration, runtime and review fixes, evidence runs, text corrections and film v3/v3.1 scripts.
-- **Claude Opus 5.5** — adversarial critical review of the final dossier and submission materials.
-- **Claude Fable 5.2** — wrote the 17 December recovery plan for the final submission and did the last read of the public v1.0 texts.
+- **Claude Opus 5.5** — wrote the 17 December recovery plan for the final submission (in a session started with Claude Fable 5.2) and the adversarial critical review of the final dossier and submission materials.
+- **Claude Fable 5.2** — did the last read of the public v1.0 texts.
 - **GPT-6.3 Astra (Codex CLI)** — reviewed the public v1.0 texts on 18 December; its wording fixes are applied in this repository.
 - **SubQ Savant 1.4** — read the competition rules, README, judge guide, Devpost draft and narration for rule compliance.
 - **SubQ Snap 1.3** — visual QA on 16 film frames and blind ranking of anonymized README/Devpost texts.
@@ -260,15 +262,17 @@ export JAVA_HOME="<path-to-jdk21>"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export PICO_HOME="$HOME/Library/PICO/sdk"
 
-./gradlew testDebugUnitTest assembleDebug --no-daemon     # 93/93 tests + debug APK
-./gradlew testReleaseUnitTest assembleRelease --no-daemon  # 81/81 tests + release APK (offline only)
+# 93/93 tests + debug APK
+./gradlew testDebugUnitTest assembleDebug --no-daemon
+# 81/81 tests + offline-only release APK
+./gradlew testReleaseUnitTest assembleRelease --no-daemon
 ```
 
 Emulator 6.3.1 on this machine was launched through the PICO Emulator app (`Pico_Emulator_6_3_1` AVD) with `-gpu angle_indirect`, `ANGLE_DEFAULT_PLATFORM=vulkan`, `-allow-host-audio`, `-writable-system`, and `AEMU_TEST_SERVER_PORT=20178` on a virtual display (no headless mode was available in that bundle). Verify release permissions with:
 
 ```bash
 "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump permissions app/build/outputs/apk/release/app-release.apk
-# expected: SPATIAL_DATA + dynamic receiver only (no android.permission.INTERNET)
+# expected: SPATIAL_DATA + dynamic receiver only, no android.permission.INTERNET
 ```
 
 ---

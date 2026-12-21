@@ -17,9 +17,12 @@ export JAVA_HOME="<path-to-jdk21>"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export PICO_HOME="$HOME/Library/PICO/sdk"
 
-./gradlew testDebugUnitTest assembleDebug --no-daemon      # 93/93 JVM tests + debug APK (debug-signed, not bit-reproducible)
-./gradlew testReleaseUnitTest assembleRelease --no-daemon   # 81/81 JVM tests + release APK
-./scripts/build-jury-apk.sh                                # signed jury release (signing env vars + apksigner + SHA; see README)
+# 93/93 JVM tests + debug APK, debug-signed and not bit-reproducible
+./gradlew testDebugUnitTest assembleDebug --no-daemon
+# 81/81 JVM tests + release APK
+./gradlew testReleaseUnitTest assembleRelease --no-daemon
+# signed jury release: signing env vars, apksigner verify and SHA-256, see README
+./scripts/build-jury-apk.sh
 ```
 
 Artifacts:
@@ -46,8 +49,10 @@ All 5 `.usdz` parts and 11 48 kHz `.wav` assets are packaged uncompressed for di
 
 ```bash
 npm install -g @picoxr/pico-cli@1.0.0
-export PATH="$(npm prefix -g)/bin:$PATH"   # put the npm global bin directory on PATH
-pico-cli --version                          # expected: pico-cli/1.0.0 ...
+# put the npm global bin directory on PATH
+export PATH="$(npm prefix -g)/bin:$PATH"
+# expected output starts with pico-cli/1.0.0
+pico-cli --version
 ```
 
 If `pico-cli` is not found or is an older version, check `npm prefix -g` and add its `bin` directory to your `PATH` (the package binary is `pico-cli`). No other scene command is available in 0.7.0.
@@ -58,9 +63,10 @@ Start the `Pico_Emulator_6_3_1` AVD via the PICO Emulator app (`PICO Emulator.ap
 
 ```bash
 # Tested scene-selection command on PICO Emulator 6.3.1 / PICO CLI 1.0.0:
-pico-cli emulator config set background livingroom_day     # also museum_day, bedroom_day
+# the other scenes are museum_day and bedroom_day
+pico-cli emulator config set background livingroom_day
 # The signed APK is not stored in the public repository: download the release asset
-# SpatialSpec-Copilot-v1.0-release.apk from the GitHub release page (link below),
+# SpatialSpec-Copilot-v1.0-release.apk from the GitHub release page, link below,
 # verify its SHA-256, then install the downloaded file:
 pico-cli app install SpatialSpec-Copilot-v1.0-release.apk --replace
 pico-cli app launch com.yannabadie.spatialspeccopilot
@@ -142,7 +148,7 @@ What to expect:
 
 ```bash
 pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees"
-# pose: position [-4, 0, 0.5], rotation [0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928]
+# pose: position -4, 0, 0.5 and rotation quaternion 0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928
 ```
 
 The round table and its cup are visible in the foreground; the app seats the assembly on it (`PROBE ... nearestTable=1.377 m`, `DECISION ... tableTopY=0.743 center=(0.106,-1.629) size=(0.318,0.318) method=MESH_GEOMETRY_FIT_UNLABELED`, `DEVICE_SPATIAL_SURFACE pivotY=0.93313736`), and `ALPHA` shows the red **`ROOM-CONSTRAINED PLAN · REFUSED`** at **`+42.0 cm`** (`18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`).
@@ -177,13 +183,14 @@ These presets and the computed engine use separate evidence sets; the UI/export 
 ```bash
 CMD=(adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_COMMAND)
 
-# Computed diagnosis (two-step confirmation)
+# Computed diagnosis, two-step confirmation
 "${CMD[@]}" --es cmd CASE_DIAGNOSE --es case ALPHA
 "${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM
 "${CMD[@]}" --es cmd CASE_DIAGNOSE --es case BETA
 "${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM
 "${CMD[@]}" --es cmd CASE_DIAGNOSE --es case INFEASIBLE
-"${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM   # no-op, state unchanged
+# the next confirm is a no-op, state unchanged:
+"${CMD[@]}" --es cmd DIAGNOSIS_CONFIRM
 "${CMD[@]}" --es cmd DIAGNOSIS_DISMISS
 "${CMD[@]}" --es cmd CASE_DIAGNOSE --es case CUSTOM --es avn_dx_mm -120 --es opt_y_mm 180
 "${CMD[@]}" --es cmd CASE_OVERRIDE --es avn_dx_mm -120 --es opt_y_mm 180
@@ -202,7 +209,7 @@ CMD=(adb shell am broadcast -a com.yannabadie.spatialspeccopilot.ACTION_SPATIAL_
 "${CMD[@]}" --es cmd SET_EXPLODE --es value 1.0
 "${CMD[@]}" --es cmd SET_SCALE --es value 1.65
 "${CMD[@]}" --es cmd MOVE_AVN --es dx_mm 30 --es dy_mm -20
-# debug-only reducer fixture (not the runtime pose source):
+# debug-only reducer fixture, not the runtime pose source:
 "${CMD[@]}" --es cmd VIEWER_POSE --es x -2.05 --es z -0.45
 "${CMD[@]}" --es cmd export_signoff
 "${CMD[@]}" --es cmd RESET
