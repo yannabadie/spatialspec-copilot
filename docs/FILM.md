@@ -1,6 +1,6 @@
 # Demo film — The room is part of the spec (2:34)
 
-Watch the film: **[LINK]**
+Watch the film: **[https://youtu.be/Z4ltkuhWaBo](https://youtu.be/Z4ltkuhWaBo)**
 
 - **Duration / format**: 2:34.49 (154.5 s), 1920×1080, 30 fps, H.264 High + AAC 48 kHz stereo
 - **Master SHA-256**: `2c2b82df70aea7f2ea48f30806f753873280bc870e05fd9d87715b7ad2e8fcae` (59,995,706 B, film v3.1)

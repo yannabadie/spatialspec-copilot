@@ -76,7 +76,7 @@ adb shell am start -W -n com.yannabadie.spatialspeccopilot/.platform.LaunchActiv
 adb logcat -d -s SpatialSpecStage SpatialSpecAudio SpatialSpecSurface
 ```
 
-Release asset download: **[LINK]** (`SpatialSpec-Copilot-v1.0-release.apk`, 33,417,114 B, SHA-256 `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`). The repository only carries the `.sha256` file; the APK itself is attached to the release.
+Release asset download: **[SpatialSpec-Copilot-v1.0-release.apk](https://github.com/yannabadie/spatialspec-copilot/releases/download/v1.0/SpatialSpec-Copilot-v1.0-release.apk)** ([release page](https://github.com/yannabadie/spatialspec-copilot/releases/tag/v1.0); `SpatialSpec-Copilot-v1.0-release.apk`, 33,417,114 B, SHA-256 `816cc69a50499ff86b19a05876e6c2d6e8e885f508103d51866fc9c11d8f57fc`). The repository only carries the `.sha256` file; the APK itself is attached to the release.
 
 Dated verification of all three scenes and of `pico-cli app install` / `pico-cli app launch` on the signed APK: [`docs/evidence/b2-scene-command.log`](evidence/b2-scene-command.log).
 
