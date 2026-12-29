@@ -49,7 +49,7 @@ object UsdzAssetCatalog {
             partId = PartId.THERMAL_RADIATOR,
             partCode = "M4-THM-305",
             assetRelativePath = "models/m4_thm_305_radiator.usdz",
-            localPivotOffset = Vec3(-0.038f, 0.0f, 0.0f)
+            localPivotOffset = Vec3(0.0f, 0.0f, 0.0f)
         ),
         UsdzPartAssetSpec(
             partId = PartId.LIDAR_DOME,

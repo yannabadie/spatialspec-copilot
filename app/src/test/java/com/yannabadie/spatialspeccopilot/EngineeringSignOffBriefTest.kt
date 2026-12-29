@@ -80,6 +80,7 @@ class EngineeringSignOffBriefTest {
         assertEquals(5, brief.passingParts)
         assertEquals(0, brief.warningParts)
         assertEquals("OFFLINE", brief.copilotMode)
+        assertEquals("OFFLINE", brief.copilotModeOnScreen)
 
         assertEquals("-10.5 mm / -20.0 mm", brief.revisionComparison.revAMarginSummary)
         assertEquals("+31.5 mm / +30.0 mm", brief.revisionComparison.revBMarginSummary)
@@ -188,8 +189,11 @@ class EngineeringSignOffBriefTest {
             assertEquals(2, revCmp.requireArray("interfaceDeltas").size)
 
             val dslLog = parsed.requireObject("dslLog")
-            val commands = dslLog.requireArray("commands")
-            assertEquals(6, commands.size)
+            val commands = dslLog.requireArray("appliedMutations")
+            assertEquals(7, commands.size)
+            val retention = dslLog.requireObject("retention")
+            assertEquals(128f, retention.requireFiniteFloat("commands"))
+            assertEquals(6f, retention.requireFiniteFloat("copilotIntents"))
         } finally {
             tempDir.deleteRecursively()
         }
@@ -222,7 +226,7 @@ class EngineeringSignOffBriefTest {
         var nowMs = 1_000L
         val audioController = SpatialAudioController(engine = audioEngine, clockMillis = { nowMs })
 
-        // 1. Exporting in Rev A shows card, dismisses onboarding, and triggers COPILOT_APPLY SFX
+        // 1. Exporting in Rev A shows card, dismisses onboarding, and plays no SFX before the write succeeds (E8)
         val initialRevA = SpatialSpecState()
         assertTrue(initialRevA.showOnboarding)
         assertFalse(initialRevA.showSignOffCard)
@@ -232,10 +236,13 @@ class EngineeringSignOffBriefTest {
         assertTrue(exportedRevA.showSignOffCard)
         assertNotNull(exportedRevA.lastSignOffBrief)
         assertEquals("3/5 PASS (2 WARN)", exportedRevA.lastSignOffBrief!!.complianceStatus)
-        assertTrue(exportedRevA.dslCommandLog.contains("EXPORT_SIGNOFF()"))
+        assertFalse("E6: export is an event, not an applied mutation", exportedRevA.dslCommandLog.contains("EXPORT_SIGNOFF()"))
+        assertTrue("E6: export is recorded in the event log", exportedRevA.dslEventLog.contains("EXPORT_SIGNOFF()"))
+        assertEquals(initialRevA.dslCommandLog, exportedRevA.lastSignOffBrief!!.appliedMutations)
 
         val revACue = audioController.onActionApplied(initialRevA, exportedRevA, SpatialAction.RequestSignOffExport)
-        assertEquals(SpatialAudioCue.COPILOT_APPLY, revACue?.cue)
+        assertEquals("E8: RequestSignOffExport must not play any cue before disk write", null, revACue)
+        assertTrue(audioEngine.played.isEmpty())
 
         // 2. Dismiss hides card cleanly
         val dismissed = SpatialSpecReducer.reduce(exportedRevA, SpatialAction.DismissSignOffCard)
@@ -248,9 +255,7 @@ class EngineeringSignOffBriefTest {
         )
         nowMs += 500L
         val exporter = EngineeringSignOffExporter(utcClockIso = { "2026-12-02T18:55:00Z" })
-        val revBBrief = exporter.generateBrief(
-            revBState.copy(dslCommandLog = revBState.dslCommandLog + "EXPORT_SIGNOFF()")
-        )
+        val revBBrief = exporter.generateBrief(revBState)
         val completeAction = SpatialAction.CompleteSignOffExport(revBBrief)
         val exportedRevB = SpatialSpecReducer.reduce(revBState, completeAction)
         assertTrue(exportedRevB.showSignOffCard)
@@ -263,6 +268,6 @@ class EngineeringSignOffBriefTest {
         // 4. ResetWorkspace hides sign-off card while keeping audit trail
         val reset = SpatialSpecReducer.reduce(exportedRevB, SpatialAction.ResetWorkspace)
         assertFalse(reset.showSignOffCard)
-        assertTrue(reset.dslCommandLog.last() == "RESET_STAGE()")
+        assertTrue(reset.dslEventLog.last() == "RESET_STAGE()")
     }
 }

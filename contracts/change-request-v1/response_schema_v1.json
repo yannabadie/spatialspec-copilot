@@ -1,0 +1,42 @@
+{
+  "type": "OBJECT",
+  "properties": {
+    "moves": {
+      "type": "ARRAY",
+      "max_items": 5,
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "part_id": {"type": "STRING", "enum": ["BASE_RING", "CORE_MANIFOLD", "AVIONICS_BAY", "THERMAL_RADIATOR", "LIDAR_DOME"]},
+          "dx_mm": {"type": "NUMBER"},
+          "dy_mm": {"type": "NUMBER"},
+          "dz_mm": {"type": "NUMBER"}
+        },
+        "required": ["part_id", "dx_mm", "dy_mm", "dz_mm"],
+        "property_ordering": ["part_id", "dx_mm", "dy_mm", "dz_mm"]
+      }
+    },
+    "rules": {
+      "type": "ARRAY",
+      "max_items": 2,
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "part_a": {"type": "STRING", "enum": ["BASE_RING", "CORE_MANIFOLD", "AVIONICS_BAY", "THERMAL_RADIATOR", "LIDAR_DOME"]},
+          "part_b": {"type": "STRING", "enum": ["BASE_RING", "CORE_MANIFOLD", "AVIONICS_BAY", "THERMAL_RADIATOR", "LIDAR_DOME"]},
+          "axis": {"type": "STRING", "enum": ["X", "Y", "Z"]},
+          "min_gap_mm": {"type": "NUMBER"},
+          "description": {"type": "STRING"}
+        },
+        "required": ["part_a", "part_b", "axis", "min_gap_mm", "description"],
+        "property_ordering": ["part_a", "part_b", "axis", "min_gap_mm", "description"]
+      }
+    },
+    "view": {"type": "STRING", "enum": ["NONE", "EXPLODE", "SECTION", "ISOLATE"]},
+    "assumptions": {"type": "ARRAY", "max_items": 5, "items": {"type": "STRING"}},
+    "feasible_claim": {"type": "BOOLEAN"},
+    "explanation": {"type": "STRING"}
+  },
+  "required": ["moves", "rules", "view", "assumptions", "feasible_claim", "explanation"],
+  "property_ordering": ["moves", "rules", "view", "assumptions", "feasible_claim", "explanation"]
+}

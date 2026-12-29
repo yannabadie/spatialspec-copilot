@@ -7,7 +7,7 @@ import com.yannabadie.spatialspeccopilot.model.Vec3
 
 /**
  * Pure-Kotlin fixtures for the offline computed diagnosis engine.
- * Values are defined in item-141 architecture plan §4.1 and verified analytically.
+ * The case values are fixed inputs and were verified analytically.
  */
 object OfflineGeometryCases {
     const val CASE_ALPHA: String = "ALPHA"
@@ -153,6 +153,24 @@ object OfflineGeometryCases {
                 ?.takeIf { validateOverrideValue(KEY_TARGET_MARGIN_MM, it) == null },
             isCustom = true
         )
+    }
+
+    /**
+     * The same plan as typed values, so that the next question starts from where the parts are. A target is a question, not a part of the
+     * plan: left in, it would be solved again at each step of 1 mm.
+     */
+    fun overridesOf(plan: GeometryCaseSpec): Map<String, Float> {
+        val bay = plan.part(PartId.AVIONICS_BAY).centerMeters
+        val optics = plan.part(PartId.LIDAR_DOME).centerMeters
+        fun required(ruleId: String) = plan.rules.first { it.id == ruleId }.requiredMm
+        return mapOf(
+            KEY_AVN_CENTER_X_MM to bay.x * 1000f,
+            KEY_AVN_CENTER_Y_MM to bay.y * 1000f,
+            KEY_OPT_CENTER_X_MM to optics.x * 1000f,
+            KEY_OPT_CENTER_Y_MM to optics.y * 1000f,
+            KEY_REQUIRED_R1_MM to required(GeometryBaseCatalog.RULE_AVN_CORE_ID),
+            KEY_REQUIRED_R2_MM to required(GeometryBaseCatalog.RULE_OPT_AVN_ID)
+        ).mapValues { (key, value) -> value.coerceIn(OVERRIDE_BOUNDS.getValue(key)) }
     }
 
     fun parseOverrideTokens(raw: String?): Map<String, Float> {

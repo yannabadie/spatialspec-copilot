@@ -4,6 +4,7 @@ import com.yannabadie.spatialspeccopilot.model.Vec3
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 
 enum class SurfaceSource {
     PLANE_ANCHOR,
@@ -37,6 +38,32 @@ enum class SurfacePermissionState {
     NOT_REQUESTED,
     GRANTED,
     DENIED
+}
+
+/** Access to the room given outside of the app's own request, for instance in the system settings. */
+object SceneAccessWatch {
+    const val LOOK_EVERY_MS = 1_000L
+
+    /**
+     * Returns true once access that was missing is there, false as soon as the app knows about it by another way. PICO OS keeps the app
+     * active behind the settings window, so no event tells the way back: the app looks by itself. It does not look while it is paused, as it
+     * is while the system window asks: the answer of that window arrives before the app is active again, and starts the search itself.
+     */
+    suspend fun awaitGranted(
+        known: () -> SurfacePermissionState,
+        active: () -> Boolean,
+        access: () -> Boolean,
+        lookEveryMs: Long = LOOK_EVERY_MS
+    ): Boolean {
+        var missing = false
+        while (known() != SurfacePermissionState.GRANTED) {
+            if (active()) {
+                if (!access()) missing = true else if (missing) return true
+            }
+            delay(lookEveryMs)
+        }
+        return false
+    }
 }
 
 data class MeshTableFit(

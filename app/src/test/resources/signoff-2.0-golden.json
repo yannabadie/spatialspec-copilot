@@ -1,0 +1,193 @@
+{
+  "schemaVersion": "2.0",
+  "assemblyId": "ORBITAL-DOCK-M4",
+  "assemblyTitle": "Modular Orbital Berthing & Avionics Coupler",
+  "exportedAtUtc": "2026-12-02T18:30:00Z",
+  "outputFile": "files/signoff_orbital_dock_m4.json",
+  "activeRevision": {
+    "id": "REV_B_MITIGATED",
+    "shortCode": "REV B",
+    "badgeLabel": "Rev B — Mitigated 0 Advisory"
+  },
+  "compliance": {
+    "status": "5/5 PASS",
+    "signOffReady": true,
+    "passingParts": 5,
+    "warningParts": 0,
+    "totalParts": 5
+  },
+  "copilot": {
+    "mode": "OFFLINE",
+    "executionMode": "OFFLINE_DETERMINISTIC",
+    "badgeLabel": "OFFLINE · PRESET"
+  },
+  "roomPlan": {
+    "applied": null,
+    "pending": null
+  },
+  "revisionComparison": {
+    "revA": {
+      "label": "Rev A",
+      "passingParts": 3,
+      "warningParts": 2,
+      "totalParts": 5,
+      "criticalMargins": "-10.5 mm / -20.0 mm"
+    },
+    "revB": {
+      "label": "Rev B",
+      "passingParts": 5,
+      "warningParts": 0,
+      "totalParts": 5,
+      "criticalMargins": "+31.5 mm / +30.0 mm"
+    },
+    "marginEvolution": "Rev A (-10.5 / -20.0 mm) -> Rev B (+31.5 / +30.0 mm)",
+    "interfaceDeltas": [
+      {
+        "partId": "AVIONICS_BAY",
+        "partCode": "M4-AVN-210",
+        "constraintId": "CLR-AVN-01",
+        "constraintLabel": "HV Harness Bend Radius",
+        "requiredMm": 30.0,
+        "revAMeasuredMm": 19.5,
+        "revAMarginMm": -10.5,
+        "revAStatus": "WARNING",
+        "revBMeasuredMm": 61.5,
+        "revBMarginMm": 31.5,
+        "revBStatus": "PASS",
+        "marginGainMm": 42.0,
+        "mitigation": "Outboard -42 mm X / -18 mm Y avionics bracket & 90-deg backshell"
+      },
+      {
+        "partId": "LIDAR_DOME",
+        "partCode": "M4-OPT-402",
+        "constraintId": "CLR-OPT-01",
+        "constraintLabel": "Optical Baffle FOV Cone Margin",
+        "requiredMm": 25.0,
+        "revAMeasuredMm": 5.0,
+        "revAMarginMm": -20.0,
+        "revAStatus": "WARNING",
+        "revBMeasuredMm": 55.0,
+        "revBMarginMm": 30.0,
+        "revBStatus": "PASS",
+        "marginGainMm": 50.0,
+        "mitigation": "Axial +32 mm Y optical pedestal riser collar"
+      }
+    ]
+  },
+  "spatialState": {
+    "selectedPart": {
+      "id": "AVIONICS_BAY",
+      "code": "M4-AVN-210",
+      "label": "Avionics"
+    },
+    "explodePercent": 35,
+    "clearanceZonesVisible": true,
+    "measurementPinsVisible": true,
+    "measurementPins": [
+      {
+        "pinId": "PIN-AVN-01",
+        "partCode": "M4-AVN-210",
+        "constraintId": "CLR-AVN-01",
+        "marginMm": 31.5,
+        "formattedMargin": "+31.5 mm",
+        "status": "PASS"
+      },
+      {
+        "pinId": "PIN-OPT-01",
+        "partCode": "M4-OPT-402",
+        "constraintId": "CLR-OPT-01",
+        "marginMm": 30.0,
+        "formattedMargin": "+30.0 mm",
+        "status": "PASS"
+      }
+    ],
+    "sectionCut": {
+      "enabled": false,
+      "axis": "X_LATERAL",
+      "axisLabel": "X · Lat",
+      "depthPercent": 50,
+      "planeMeters": 0.000
+    },
+    "surfacePlacement": {
+      "locked": true,
+      "mode": "REFERENCE_FALLBACK",
+      "badgeLabel": "SURFACE · REFERENCE ONLY (NOT DETECTED)",
+      "surfaceId": "REFERENCE-CAD-TABLETOP-01",
+      "source": "REFERENCE_FALLBACK",
+      "method": "REFERENCE_TABLETOP",
+      "detected": false,
+      "anchorUuid": null,
+      "widthMeters": 0.660,
+      "depthMeters": 0.460,
+      "elevationYMeters": 1.140,
+      "discoveryState": "NO_DATA",
+      "tableCandidatesCount": 0,
+      "rejectedTableDistanceMeters": null,
+      "offsetXMeters": 0.000,
+      "offsetZMeters": 0.000,
+      "snappedToCenter": true
+    },
+    "surfaceProvenance": "REFERENCE_FALLBACK",
+    "surfaceSimulated": false,
+    "activeGeometryCaseId": null,
+    "renderedVisiblePartIds": ["BASE_RING", "CORE_MANIFOLD", "AVIONICS_BAY", "THERMAL_RADIATOR", "LIDAR_DOME"],
+    "effectiveIsolation": [],
+    "liveClearances": {
+      "avnCoreMarginMm": 31.50,
+      "avnCoreRequiredMm": 30.0,
+      "optAvnMarginMm": 30.00,
+      "optAvnRequiredMm": 25.0
+    },
+    "assemblyScale": 1.00,
+    "turntableYawDeg": -18.0,
+    "turntablePitchDeg": 0.0,
+    "meshStatus": "PROCEDURAL 5/5"
+  },
+  "dslLog": {
+    "entryCount": 11,
+    "retention": {
+      "commands": 128,
+      "copilotIntents": 6
+    },
+    "appliedMutations": [
+      "SELECT_PART(LIDAR_DOME)",
+      "SET_EXPLODE(0.75)",
+      "SET_CLEARANCE_ZONES(ON)",
+      "SET_PINS(ON)",
+      "SET_SECTION_CUT(ON, axis=X_LATERAL, depth=0.50)",
+      "SET_SECTION_CUT(OFF, axis=X_LATERAL, depth=0.50)",
+      "SET_VARIANT(REV_B_MITIGATED)",
+      "SELECT_PART(AVIONICS_BAY)",
+      "SET_EXPLODE(0.35)",
+      "SET_PITCH(0)",
+      "SNAP_TO_SURFACE(DETECTED)"
+    ],
+    "requests": [
+      "SET_EXPLODE(0.75)",
+      "SET_SECTION_CUT(ON, axis=X_LATERAL, depth=0.50)",
+      "SET_SECTION_CUT(OFF)",
+      "SNAP_TO_SURFACE(DETECTED)"
+    ],
+    "events": [
+      "EXEC_PLAN(INT-REVB-04, steps=7)"
+    ],
+    "copilotPlans": [
+      {
+        "sequence": 1,
+        "intentId": "INT-REVB-04",
+        "scenarioId": "SIMULATE_REV_B_MITIGATION",
+        "providerId": "offline-deterministic-v2",
+        "executionMode": "OFFLINE_DETERMINISTIC",
+        "userPrompt": "Simulate Rev B mitigated geometry",
+        "resultingVariant": "REV_B_MITIGATED",
+        "resultingAdvisories": 0,
+        "source": "PRESET",
+        "caseId": null,
+        "inputHash": null,
+        "findingsSummary": null,
+        "decision": "APPLIED",
+        "statementCount": 3
+      }
+    ]
+  }
+}

@@ -54,7 +54,7 @@ class SpatialSpecStateTest {
         assertEquals(PartId.THERMAL_RADIATOR, s1.selectedPartId)
         assertEquals("M4-THM-305", s1.selectedPart.code)
         assertEquals(ConstraintStatus.PASS, s1.selectedPart.worstStatus)
-        assertTrue(s1.copilotHeadline.contains("M4-THM-305"))
+        assertEquals("Radiator selected · all clear", s1.copilotHeadline)
         assertEquals(1, s1.revision)
     }
 
@@ -217,5 +217,17 @@ class SpatialSpecStateTest {
         )
         assertFalse(reset.showOnboarding)
         assertEquals(PartId.entries.toSet(), reset.usdzLoadedParts)
+    }
+
+    @Test
+    fun advancedDrawerStartsCollapsedAndTogglesWithoutWritingDslLog() {
+        val initial = SpatialSpecState()
+        assertFalse(initial.advancedDrawerOpen)
+        val opened = SpatialSpecReducer.reduce(initial, SpatialAction.ToggleAdvancedDrawer)
+        assertTrue(opened.advancedDrawerOpen)
+        assertEquals(initial.dslCommandLog, opened.dslCommandLog)
+        val closed = SpatialSpecReducer.reduce(opened, SpatialAction.ToggleAdvancedDrawer)
+        assertFalse(closed.advancedDrawerOpen)
+        assertEquals(initial.dslCommandLog, closed.dslCommandLog)
     }
 }

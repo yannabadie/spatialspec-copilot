@@ -51,7 +51,7 @@ class TableFitPlannerTest {
 
     @Test
     fun tinyTableOverflowsAndReducerRefusesOversizedScaleOrExplode() {
-        val small = nativeTable(0.70f, 0.40f)
+        val small = nativeTable(0.75f, 0.56f)
         val locked = SpatialSpecState(
             detectedSurface = small,
             surfacePlacementMode = SurfacePlacementMode.DEVICE_SPATIAL_SURFACE,
@@ -104,7 +104,9 @@ class TableFitPlannerTest {
             detectedSurface = table,
             surfacePlacementMode = SurfacePlacementMode.DEVICE_SPATIAL_SURFACE,
             assemblyScale = 1.65f,
-            explodeFactor = 1.0f
+            explodeFactor = 1.0f,
+            turntableYawDeg = 0f,
+            turntablePitchDeg = 0f
         )
         val fit = TableFitPlanner.evaluate(revBMax)!!
         assertFalse(fit.fits)

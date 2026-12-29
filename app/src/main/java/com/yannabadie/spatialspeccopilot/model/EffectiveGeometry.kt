@@ -54,4 +54,35 @@ object EffectiveGeometry {
             part.copy(centerMeters = part.centerMeters + spec.explosionVector * clamped)
         }
     }
+
+    /**
+     * Single box for one part of a case: case centre and case dimensions plus the requested
+     * explosion vector. Used by the planner, rendering and the final table-fit check so a custom
+     * case cannot be evaluated on nominal boxes in one path and case boxes in another.
+     */
+    fun boxFor(
+        caseSpec: GeometryCaseSpec,
+        partId: PartId,
+        explodeFactor: Float = 0f,
+        designVariant: DesignVariant = DesignVariant.REV_A_BASELINE
+    ): PartBoxSpec {
+        val fallback = SpatialSpecCatalog.requirePart(partId, designVariant)
+        val part = caseSpec.parts.firstOrNull { it.partId == partId }
+            ?: PartBoxSpec(partId, fallback.basePosition, fallback.dimensionsMeters)
+        val spec = SpatialSpecCatalog.requirePart(partId, designVariant)
+        return part.copy(
+            centerMeters = part.centerMeters + spec.explosionVector * explodeFactor.coerceIn(0f, 1f)
+        )
+    }
+
+    fun boxFor(
+        state: SpatialSpecState,
+        partId: PartId,
+        explodeFactor: Float = state.explodeFactor
+    ): PartBoxSpec = boxFor(
+        caseSpec = caseForState(state),
+        partId = partId,
+        explodeFactor = explodeFactor,
+        designVariant = state.designVariant
+    )
 }

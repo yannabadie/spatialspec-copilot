@@ -15,10 +15,13 @@ import com.pico.spatial.core.ecs.audio.Directivity
 import com.pico.spatial.core.ecs.audio.DistanceAttenuationMode
 import com.pico.spatial.core.ecs.resource.AudioResource
 import com.pico.spatial.core.math.Vector3
+import com.yannabadie.spatialspeccopilot.model.AiVerdict
+import com.yannabadie.spatialspeccopilot.model.ConstraintStatus
 import com.yannabadie.spatialspeccopilot.model.DesignVariant
 import com.yannabadie.spatialspeccopilot.model.PartId
 import com.yannabadie.spatialspeccopilot.model.SectionAxis
 import com.yannabadie.spatialspeccopilot.model.SpatialAction
+import com.yannabadie.spatialspeccopilot.model.SpatialSpecReducer
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecState
 import com.yannabadie.spatialspeccopilot.model.Vec3
 import java.nio.ByteBuffer
@@ -350,8 +353,14 @@ class SpatialAudioController(
             SpatialAction.FocusTightestClearance ->
                 SpatialAudioCue.REV_ALERT to partWorldPosition(nextState, nextState.auditSummary.tightestPartId)
 
-            is SpatialAction.ExecuteCopilotPlan ->
-                SpatialAudioCue.COPILOT_APPLY to nextState.effectivePivotMeters
+            is SpatialAction.ExecuteCopilotPlan -> {
+                val entry = nextState.intentLog.firstOrNull { it.intentId == action.intentId }
+                if (entry?.decision == "APPLIED") {
+                    SpatialAudioCue.COPILOT_APPLY to nextState.effectivePivotMeters
+                } else {
+                    null
+                }
+            }
 
             is SpatialAction.UpdateHoverFocus -> {
                 val hovered = action.partId
@@ -373,7 +382,12 @@ class SpatialAudioController(
             is SpatialAction.SnapToSurface,
             SpatialAction.FloatInStage,
             SpatialAction.ToggleSurfacePlacement ->
-                SpatialAudioCue.SURFACE_SNAP to surfaceAnchorWorldPosition(nextState)
+                // In the air before and after, because the table is too far: nothing was placed.
+                if (action == SpatialAction.FloatInStage || previousState.isSurfaceLocked || nextState.isSurfaceLocked) {
+                    SpatialAudioCue.SURFACE_SNAP to surfaceAnchorWorldPosition(nextState)
+                } else {
+                    null
+                }
 
             is SpatialAction.TranslateOnSurface,
             is SpatialAction.SetSurfaceOffset -> {
@@ -394,7 +408,6 @@ class SpatialAudioController(
             is SpatialAction.TriggerAudioTestCue ->
                 action.cue to nextState.effectivePivotMeters
 
-            SpatialAction.RequestSignOffExport,
             is SpatialAction.CompleteSignOffExport -> {
                 val cue = if (nextState.auditSummary.warningParts == 0) {
                     SpatialAudioCue.REV_PASS
@@ -403,6 +416,38 @@ class SpatialAudioController(
                 }
                 cue to DEFAULT_COPILOT_PANEL_POS
             }
+
+            is SpatialAction.ManuallyMoveAvionics -> {
+                val cue = if (passingGaps(nextState) > passingGaps(previousState)) {
+                    SpatialAudioCue.REV_PASS
+                } else {
+                    SpatialAudioCue.HAND_PINCH
+                }
+                cue to partWorldPosition(nextState, PartId.AVIONICS_BAY)
+            }
+
+            // The alert goes with the red sign: a rejected proposal that is not shown stays silent.
+            is SpatialAction.ProposeCopilotPlan -> {
+                val shown = nextState.pendingProposal
+                if (shown !== previousState.pendingProposal && shown?.ai?.verdict == AiVerdict.REJECTED) {
+                    SpatialAudioCue.REV_ALERT to nextState.effectivePivotMeters
+                } else {
+                    null
+                }
+            }
+
+            // A refused confirmation also clears the pending proposal, so read the decision itself.
+            SpatialAction.ConfirmCopilotProposal ->
+                if (SpatialSpecReducer.diagnosisDecision(previousState, nextState, action) == "APPLIED") {
+                    val cue = if (passingGaps(nextState) > passingGaps(previousState)) {
+                        SpatialAudioCue.REV_PASS
+                    } else {
+                        SpatialAudioCue.COPILOT_APPLY
+                    }
+                    cue to nextState.effectivePivotMeters
+                } else {
+                    null
+                }
 
             else -> null
         }
@@ -467,6 +512,11 @@ class SpatialAudioController(
             engine.pauseAmbientLoop()
             isAmbientCurrentlyPlaying = false
         }
+    }
+
+    private fun passingGaps(state: SpatialSpecState): Int {
+        val live = state.liveClearances
+        return listOf(live.avnCore, live.optAvn).count { it.status == ConstraintStatus.PASS }
     }
 
     private fun partWorldPosition(state: SpatialSpecState, partId: PartId): Vec3 =

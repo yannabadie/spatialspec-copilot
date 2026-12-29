@@ -431,16 +431,8 @@ class GeometryDiagnosisEngineTest {
             0.0005f
         )
 
-        val presetPlan = SpatialAction.ExecuteCopilotPlan(
-            intentId = "INT-PRESET-TEST",
-            scenarioId = CopilotScenarioId.FULL_CLEARANCE_AUDIT,
-            providerId = "offline-deterministic-v2",
-            executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
-            userPrompt = "Run a full clearance audit",
-            headline = "Preset",
-            rationale = "Preset reset",
-            steps = listOf(SpatialAction.SetExplodeFactor(0f), SpatialAction.SelectPart(PartId.BASE_RING))
-        )
+        // A scenario shows a revision as drawn: it names it, and the case goes away with it. A view keeps the case (OnlyWhatItNamesTest).
+        val presetPlan = client.evaluate(SpatialCopilotRequest.fromState(betaConfirmed, "", CopilotScenarioId.FULL_CLEARANCE_AUDIT)).toExecutableAction()
         val afterPreset = SpatialSpecReducer.reduce(betaConfirmed, presetPlan)
         assertNull(afterPreset.activeGeometryCaseId)
         assertNull(afterPreset.activeGeometryCase)

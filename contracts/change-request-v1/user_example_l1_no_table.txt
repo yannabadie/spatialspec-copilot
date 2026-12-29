@@ -1,0 +1,21 @@
+BOXES (centre; full size)
+- BASE_RING: centre (0, -160, 0); size (242, 59.8, 242)
+- CORE_MANIFOLD: centre (0, -10, 0); size (140, 226.4, 140)
+- AVIONICS_BAY: centre (-160, 10, 20); size (141, 120, 113)
+- THERMAL_RADIATOR: centre (127, 15, -10); size (49.5, 186, 159)
+- LIDAR_DOME: centre (0, 160, 0); size (130, 170, 130)
+
+EXISTING RULES
+- R1: the gap between AVIONICS_BAY and CORE_MANIFOLD on X is at least 30
+- R2: the gap between LIDAR_DOME and AVIONICS_BAY on Y is at least 25
+
+ALLOWED MOVES FOR THIS REQUEST (level 1: existing bracket travel only, no redesign)
+- AVIONICS_BAY: dx from -12 to 0; dy 0; dz 0
+- LIDAR_DOME: dx 0; dy from 0 to 8; dz 0
+- every other part: no move
+
+TABLE
+- no table measured
+
+USER SENTENCE
+"Leave 1.5\" between the bay and the core – it’s tight."

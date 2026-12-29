@@ -8,6 +8,7 @@ import com.yannabadie.spatialspeccopilot.model.DiagnosisProposal
 import com.yannabadie.spatialspeccopilot.model.DiagnosisStatus
 import com.yannabadie.spatialspeccopilot.model.GeometryCaseSpec
 import com.yannabadie.spatialspeccopilot.model.GeometryDiagnosisEngineConstants
+import com.yannabadie.spatialspeccopilot.model.MitigationOption
 import com.yannabadie.spatialspeccopilot.model.PartBoxSpec
 import com.yannabadie.spatialspeccopilot.model.SectionAxis
 import com.yannabadie.spatialspeccopilot.model.SpatialAction
@@ -42,7 +43,11 @@ object GeometryDiagnosisEngine {
         }
         val measuredMm = gapMeters * 1000f
         val marginMm = measuredMm - rule.requiredMm
-        val status = if (marginMm >= -0.0001f) ConstraintStatus.PASS else ConstraintStatus.WARNING
+        val status = if (marginMm >= -GeometryDiagnosisEngineConstants.CLEARANCE_TOLERANCE_MM) {
+            ConstraintStatus.PASS
+        } else {
+            ConstraintStatus.WARNING
+        }
         val interfaceCoord = (faceA + faceB) * 0.5f
         val sectionDepth = ((interfaceCoord + GeometryDiagnosisEngineConstants.SECTION_HALF_SPAN_METERS) /
             GeometryDiagnosisEngineConstants.SECTION_SPAN_METERS).coerceIn(0f, 1f)
@@ -106,7 +111,7 @@ object GeometryDiagnosisEngine {
                 "Computed offline diagnosis · %s · %d advisory (%s worst %+.1f mm)",
                 caseSpec.caseId,
                 diagnosis.totalWarn,
-                worst.partA.name,
+                worst.partA.plainName,
                 worst.marginMm
             )
             val rationale = buildString {
@@ -157,6 +162,7 @@ object GeometryDiagnosisEngine {
         val options = caseSpec.mitigations
         val combinations = 1 shl options.size
         var bestFindingsCase = caseSpec
+        var bestOptions = emptyList<MitigationOption>()
         var bestDiagnosis = evaluate(caseSpec)
         var bestWorstMargin = bestDiagnosis.worstFinding.marginMm
         var bestCount = 0
@@ -183,6 +189,7 @@ object GeometryDiagnosisEngine {
                 bestCount = candidateCount
                 bestDiagnosis = candidateDiagnosis
                 bestFindingsCase = candidateCase
+                bestOptions = selected
             }
         }
         val feasible = bestWorstMargin >= targetMarginMm - 0.0001f
@@ -192,6 +199,15 @@ object GeometryDiagnosisEngine {
         val bestText = String.format(Locale.US, "%+.1f mm", bestWorstMargin)
         val intentId = "INT-RULE-${caseSpec.caseId}-TARGET-${hash.take(8).uppercase(Locale.US)}"
         return if (feasible) {
+            val moves = if (bestOptions.isEmpty()) "" else bestOptions.joinToString(", ", prefix = " Moves: ", postfix = ".") { option ->
+                val step = option.boundedDelta()
+                val alongAxis = when (option.axis) {
+                    SectionAxis.X_LATERAL -> step.x
+                    SectionAxis.Y_AXIAL -> step.y
+                    SectionAxis.Z_FORE_AFT -> step.z
+                }
+                String.format(Locale.US, "%s %s %+.1f mm", option.partId.name, option.axis.name.first(), alongAxis * 1000f)
+            }
             DiagnosisProposal(
                 status = DiagnosisStatus.FEASIBLE,
                 actions = deriveActions(worst),
@@ -204,7 +220,7 @@ object GeometryDiagnosisEngine {
                     bestText,
                     targetText,
                     worst.ruleId
-                ),
+                ) + moves,
                 findings = bestDiagnosis.findings,
                 infeasibleReason = null,
                 bestAchievableMarginMm = bestWorstMargin,
@@ -212,7 +228,8 @@ object GeometryDiagnosisEngine {
                 shortfallMm = 0f,
                 limitingRule = worst.ruleId,
                 caseId = caseSpec.caseId,
-                caseSpec = caseSpec,
+                // The parts that were measured, not those the search started from: this is what « Apply plan » puts on the table.
+                caseSpec = bestFindingsCase.copy(description = caseSpec.description + moves, targetMarginMm = targetMarginMm),
                 inputHash = hash,
                 intentId = intentId,
                 providerId = GeometryDiagnosisEngineConstants.PROVIDER_ID,
@@ -231,7 +248,7 @@ object GeometryDiagnosisEngine {
                 caseSpec.caseId,
                 bestText,
                 worst.ruleId,
-                worst.partA.name,
+                worst.partA.plainName,
                 shortfall
             )
             DiagnosisProposal(

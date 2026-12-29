@@ -14,12 +14,13 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class PartId {
-    BASE_RING,
-    CORE_MANIFOLD,
-    AVIONICS_BAY,
-    THERMAL_RADIATOR,
-    LIDAR_DOME
+/** @property plainName what a person calls the part, inside a sentence. */
+enum class PartId(val plainName: String) {
+    BASE_RING("berthing collar"),
+    CORE_MANIFOLD("core manifold"),
+    AVIONICS_BAY("avionics bay"),
+    THERMAL_RADIATOR("thermal radiator"),
+    LIDAR_DOME("LiDAR turret")
 }
 
 enum class PrimitiveKind {
@@ -43,13 +44,17 @@ enum class DesignVariant(
     REV_A_BASELINE(
         shortCode = "REV A",
         badgeLabel = "Rev A — 2 Advisory",
-        description = "Baseline berthing layout (-10.5 mm HV harness bend & -20.0 mm LiDAR baffle)."
+        description = "Original layout: ${GapNames.CABLE} 19.5 mm (needs 30) and ${GapNames.LIDAR} 5.0 mm (needs 25)."
     ),
     REV_B_MITIGATED(
         shortCode = "REV B",
         badgeLabel = "Rev B — Mitigated 0 Advisory",
         description = "Outboard -42 mm avionics bracket + +32 mm LiDAR riser collar (0 advisories)."
-    )
+    );
+
+    /** "Rev A" in sentences; [shortCode] stays for tags and logs. */
+    val plainName: String
+        get() = "Rev ${shortCode.last()}"
 }
 
 enum class SectionAxis(
@@ -74,12 +79,13 @@ data class SectionSliceResult(
     val localAxisShiftMeters: Float
 )
 
-enum class CopilotScenarioId {
-    FULL_CLEARANCE_AUDIT,
-    ISOLATE_CRITICAL_GAPS,
-    AVIONICS_THERMAL_SECTION,
-    SIMULATE_REV_B_MITIGATION,
-    NOMINAL_STAGE_RESET
+/** The five scenarios. A typed command carries the [CopilotScenarioId] it resembles, never its [intentId]. */
+enum class CopilotScenarioId(val intentId: String) {
+    FULL_CLEARANCE_AUDIT("INT-AUDIT-01"),
+    ISOLATE_CRITICAL_GAPS("INT-ISO-02"),
+    AVIONICS_THERMAL_SECTION("INT-SEC-03"),
+    SIMULATE_REV_B_MITIGATION("INT-REVB-04"),
+    NOMINAL_STAGE_RESET("INT-RST-05")
 }
 
 enum class CopilotExecutionMode(val badgeLabel: String) {
@@ -101,6 +107,12 @@ data class Vec3(
         String.format(Locale.US, "(%+.2f, %+.2f, %+.2f) m", x, y, z)
 }
 
+/**
+ * A hand that pulls the model on its table, or the [bay] on the model: where the pull began, and the place it has [asked] for since. The
+ * magnet, the edges and the stops cut the place, never the way.
+ */
+data class HandPull(val drag: Int, val bay: Boolean, val from: Vec3, val asked: Vec3)
+
 data class RgbaColor(
     val r: Float,
     val g: Float,
@@ -119,7 +131,11 @@ data class PartConstraint(
         get() = measuredMm - requiredMm
 
     val status: ConstraintStatus
-        get() = if (measuredMm >= requiredMm) ConstraintStatus.PASS else ConstraintStatus.WARNING
+        get() = if (measuredMm >= requiredMm - GeometryDiagnosisEngineConstants.CLEARANCE_TOLERANCE_MM) {
+            ConstraintStatus.PASS
+        } else {
+            ConstraintStatus.WARNING
+        }
 
     fun formattedMargin(): String {
         val rounded = (marginMm * 10f).roundToInt() / 10f
@@ -196,7 +212,8 @@ data class MeasurementPinSpec(
 data class CopilotIntentLogEntry(
     val sequence: Int,
     val intentId: String,
-    val scenarioId: CopilotScenarioId,
+    /** Null for a proposal, asked, approved or closed: no scenario was run. */
+    val scenarioId: CopilotScenarioId?,
     val providerId: String,
     val executionMode: CopilotExecutionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
     val userPrompt: String,
@@ -207,10 +224,20 @@ data class CopilotIntentLogEntry(
     val caseId: String? = null,
     val inputHash: String? = null,
     val findingsSummary: String? = null,
-    val decision: String = "APPLIED"
+    val decision: String = "APPLIED",
+    val ai: AiProvenance? = null
 ) {
     val dslSummary: String
         get() = dslStatements.joinToString(" -> ")
+}
+
+/**
+ * One [step] of what a hand pulls: the model on its table, or the bay on the model. [drag] numbers the drag that the step belongs to: the
+ * magnet, the edges and the stops then apply to the whole drag. Without a number, as from a button or a sentence, the step stays on its own.
+ */
+sealed interface PullStep : SpatialAction {
+    val drag: Int?
+    val step: Vec3
 }
 
 sealed interface SpatialAction {
@@ -305,7 +332,9 @@ sealed interface SpatialAction {
         val userPrompt: String,
         val headline: String,
         val rationale: String,
-        val steps: List<SpatialAction>
+        val steps: List<SpatialAction>,
+        /** Nobody typed how wide the module opens: the table may say less. */
+        val opensToFit: Boolean = intentId == scenarioId.intentId
     ) : SpatialAction {
         override fun toDslString(): String =
             "EXEC_PLAN($intentId, steps=${steps.size})"
@@ -450,10 +479,16 @@ sealed interface SpatialAction {
         override fun toDslString(): String = "TOGGLE_INSPECTOR_DETAILS()"
     }
 
+    data object ToggleAdvancedDrawer : SpatialAction {
+        override fun toDslString(): String = "TOGGLE_ADVANCED()"
+    }
+
     data class UpdateViewerPose(
         val xMeters: Float,
         val zMeters: Float,
-        val poseAvailable: Boolean = true
+        val poseAvailable: Boolean = true,
+        /** Where the head looks, in degrees to the right of the front of the stage. Without it the state keeps the last one. */
+        val headingDegrees: Float? = null
     ) : SpatialAction {
         override fun toDslString(): String =
             String.format(Locale.US, "VIEWER_POSE(%.3f, %.3f, %s)", xMeters, zMeters, poseAvailable)
@@ -475,8 +510,11 @@ sealed interface SpatialAction {
     data class TranslateOnSurface(
         val deltaXMeters: Float,
         val deltaZMeters: Float,
-        val modality: SpatialInputModality = SpatialInputModality.HAND_RAY_PINCH
-    ) : SpatialAction {
+        val modality: SpatialInputModality = SpatialInputModality.HAND_RAY_PINCH,
+        override val drag: Int? = null
+    ) : PullStep {
+        override val step get() = Vec3(deltaXMeters, 0f, deltaZMeters)
+
         override fun toDslString(): String =
             String.format(Locale.US, "SLIDE_SURFACE(%+.2f, %+.2f)", deltaXMeters, deltaZMeters)
     }
@@ -489,6 +527,22 @@ sealed interface SpatialAction {
             String.format(Locale.US, "SET_SURFACE_OFFSET(%+.2f, %+.2f)", offsetXMeters, offsetZMeters)
     }
 
+    data class SetIsolation(
+        val partIds: List<PartId>
+    ) : SpatialAction {
+        override fun toDslString(): String =
+            if (partIds.isEmpty()) {
+                "CLEAR_ISOLATION()"
+            } else {
+                "SET_ISOLATION(${partIds.joinToString("+") { it.name }})"
+            }
+    }
+
+    /** The panels, the cuts, the scale and the turning: put away until somebody asks for them. */
+    data class SetEngineerTools(val on: Boolean) : SpatialAction {
+        override fun toDslString(): String = "SET_ENGINEER_TOOLS($on)"
+    }
+
     data class SetSpatialDragMode(val mode: SpatialDragMode) : SpatialAction {
         override fun toDslString(): String = "SET_DRAG_MODE(${mode.name})"
     }
@@ -496,8 +550,11 @@ sealed interface SpatialAction {
     data class ManuallyMoveAvionics(
         val deltaXMeters: Float,
         val deltaYMeters: Float,
-        val modality: SpatialInputModality = SpatialInputModality.HAND_RAY_PINCH
-    ) : SpatialAction {
+        val modality: SpatialInputModality = SpatialInputModality.HAND_RAY_PINCH,
+        override val drag: Int? = null
+    ) : PullStep {
+        override val step get() = Vec3(deltaXMeters, deltaYMeters, 0f)
+
         override fun toDslString(): String =
             String.format(Locale.US, "MOVE_AVIONICS(%+.3f, %+.3f)", deltaXMeters, deltaYMeters)
     }
@@ -528,6 +585,10 @@ sealed interface SpatialAction {
 
     data class CompleteSignOffExport(val brief: EngineeringSignOffBrief) : SpatialAction {
         override fun toDslString(): String = "EXPORT_SIGNOFF()"
+    }
+
+    data class FailSignOffExport(val message: String) : SpatialAction {
+        override fun toDslString(): String = "EXPORT_SIGNOFF_FAILED()"
     }
 
     data object DismissSignOffCard : SpatialAction {
@@ -566,7 +627,7 @@ object SpatialSpecCatalog {
             keyRatingLabel = "Axial Latch Load",
             keyRatingValue = "42.0 kN",
             primitiveKind = PrimitiveKind.TORUS,
-            dimensionsMeters = Vec3(0.20f, 0.045f, 0.20f),
+            dimensionsMeters = Vec3(0.242f, 0.0598f, 0.242f),
             basePosition = Vec3(0.0f, -0.16f, 0.0f),
             explosionVector = Vec3(0.0f, -0.15f, 0.0f),
             clearanceEnvelopeScale = Vec3(0.48f, 0.09f, 0.48f),
@@ -601,7 +662,7 @@ object SpatialSpecCatalog {
             keyRatingLabel = "Proof Pressure",
             keyRatingValue = "2.4 MPa",
             primitiveKind = PrimitiveKind.CYLINDER,
-            dimensionsMeters = Vec3(0.140f, 0.226f, 0.140f),
+            dimensionsMeters = Vec3(0.140f, 0.2264f, 0.140f),
             basePosition = Vec3(0.0f, -0.01f, 0.0f),
             explosionVector = Vec3(0.0f, 0.0f, 0.0f),
             clearanceEnvelopeScale = Vec3(0.24f, 0.26f, 0.24f),
@@ -671,8 +732,8 @@ object SpatialSpecCatalog {
             keyRatingLabel = "Heat Rejection",
             keyRatingValue = "240 W",
             primitiveKind = PrimitiveKind.RADIATOR_FIN,
-            dimensionsMeters = Vec3(0.15f, 0.185f, 0.042f),
-            basePosition = Vec3(0.165f, 0.015f, -0.01f),
+            dimensionsMeters = Vec3(0.0495f, 0.186f, 0.159f),
+            basePosition = Vec3(0.127f, 0.015f, -0.01f),
             explosionVector = Vec3(0.15f, 0.03f, 0.03f),
             clearanceEnvelopeScale = Vec3(0.19f, 0.22f, 0.09f),
             baseColor = RgbaColor(0.84f, 0.89f, 0.94f, 1.0f),

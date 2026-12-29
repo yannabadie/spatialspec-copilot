@@ -1,0 +1,367 @@
+{
+  "schema": "spatialspec.recorded-proposals/1",
+  "prompt_id": "eafd01b1923c39c5",
+  "model": "gemini-4-neon",
+  "entries": [
+    {
+      "id": "ASK-1",
+      "label": "A gloved hand",
+      "captured_at_utc": "2026-12-28T12:49:38Z",
+      "prompt_id": "eafd01b1923c39c5",
+      "request": {
+        "schema": "spatialspec.propose.request/1",
+        "design_level": 2,
+        "parts": [
+          {
+            "id": "BASE_RING",
+            "center_mm": [
+              0,
+              -160,
+              0
+            ],
+            "size_mm": [
+              242,
+              59.8,
+              242
+            ]
+          },
+          {
+            "id": "CORE_MANIFOLD",
+            "center_mm": [
+              0,
+              -10,
+              0
+            ],
+            "size_mm": [
+              140,
+              226.4,
+              140
+            ]
+          },
+          {
+            "id": "AVIONICS_BAY",
+            "center_mm": [
+              -160,
+              10,
+              20
+            ],
+            "size_mm": [
+              141,
+              120,
+              113
+            ]
+          },
+          {
+            "id": "THERMAL_RADIATOR",
+            "center_mm": [
+              127,
+              15,
+              -10
+            ],
+            "size_mm": [
+              49.5,
+              186,
+              159
+            ]
+          },
+          {
+            "id": "LIDAR_DOME",
+            "center_mm": [
+              0,
+              160,
+              0
+            ],
+            "size_mm": [
+              130,
+              170,
+              130
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "R1",
+            "part_a": "AVIONICS_BAY",
+            "part_b": "CORE_MANIFOLD",
+            "axis": "X",
+            "min_gap_mm": 30
+          },
+          {
+            "id": "R2",
+            "part_a": "LIDAR_DOME",
+            "part_b": "AVIONICS_BAY",
+            "axis": "Y",
+            "min_gap_mm": 25
+          }
+        ],
+        "table_mm": {
+          "width": 1560,
+          "depth": 930
+        },
+        "sentence": "A gloved hand must fit between the black box and the blue column."
+      },
+      "response": {
+        "schema": "spatialspec.propose.response/1",
+        "request_id": "fb525dadf9c545e2f44feb1e1ff9289f",
+        "prompt_id": "eafd01b1923c39c5",
+        "model": {
+          "requested": "gemini-4-neon",
+          "version": "gemini-4-neon",
+          "thinking_level": "LOW",
+          "location": "global"
+        },
+        "latency_ms": 23791,
+        "usage": {
+          "prompt_tokens": 1797,
+          "output_tokens": 295,
+          "thoughts_tokens": 1584,
+          "cost_micro_usd": 33576
+        },
+        "finish_reason": "STOP",
+        "model_input": "BOXES (centre; full size)\n- BASE_RING: centre (0, -160, 0); size (242, 59.8, 242)\n- CORE_MANIFOLD: centre (0, -10, 0); size (140, 226.4, 140)\n- AVIONICS_BAY: centre (-160, 10, 20); size (141, 120, 113)\n- THERMAL_RADIATOR: centre (127, 15, -10); size (49.5, 186, 159)\n- LIDAR_DOME: centre (0, 160, 0); size (130, 170, 130)\n\nEXISTING RULES\n- R1: the gap between AVIONICS_BAY and CORE_MANIFOLD on X is at least 30\n- R2: the gap between LIDAR_DOME and AVIONICS_BAY on Y is at least 25\n\nALLOWED MOVES FOR THIS REQUEST (level 2: redesign of the avionics bracket is approved)\n- AVIONICS_BAY: dx from -90 to 90; dy from -70 to 100; dz 0\n- LIDAR_DOME: dx 0; dy from 0 to 8; dz 0\n- every other part: no move\n\nTABLE\n- 1560 wide, 930 deep\n\nUSER SENTENCE\n\"A gloved hand must fit between the black box and the blue column.\"\n",
+        "model_output": "{\n  \"moves\": [\n    {\n      \"part_id\": \"AVIONICS_BAY\",\n      \"dx_mm\": -80.5,\n      \"dy_mm\": -20,\n      \"dz_mm\": 0\n    }\n  ],\n  \"rules\": [\n    {\n      \"part_a\": \"AVIONICS_BAY\",\n      \"part_b\": \"CORE_MANIFOLD\",\n      \"axis\": \"X\",\n      \"min_gap_mm\": 100,\n      \"description\": \"Gloved hand clearance between avionics bay and core manifold\"\n    }\n  ],\n  \"view\": \"NONE\",\n  \"assumptions\": [\n    \"The black box refers to AVIONICS_BAY\",\n    \"The blue column refers to CORE_MANIFOLD\",\n    \"Gloved hand clearance is 100 mm along the X axis\"\n  ],\n  \"feasible_claim\": true,\n  \"explanation\": \"Moved AVIONICS_BAY 80.5 mm left to create a 100 mm X gap with CORE_MANIFOLD for gloved hand access, and 20 mm down to meet the 25 mm Y clearance with LIDAR_DOME.\"\n}"
+      },
+      "expected_verdict": "VERIFIED"
+    },
+    {
+      "id": "ASK-2",
+      "label": "The lid",
+      "captured_at_utc": "2026-12-28T12:51:33Z",
+      "prompt_id": "eafd01b1923c39c5",
+      "request": {
+        "schema": "spatialspec.propose.request/1",
+        "design_level": 2,
+        "parts": [
+          {
+            "id": "BASE_RING",
+            "center_mm": [
+              0,
+              -160,
+              0
+            ],
+            "size_mm": [
+              242,
+              59.8,
+              242
+            ]
+          },
+          {
+            "id": "CORE_MANIFOLD",
+            "center_mm": [
+              0,
+              -10,
+              0
+            ],
+            "size_mm": [
+              140,
+              226.4,
+              140
+            ]
+          },
+          {
+            "id": "AVIONICS_BAY",
+            "center_mm": [
+              -160,
+              10,
+              20
+            ],
+            "size_mm": [
+              141,
+              120,
+              113
+            ]
+          },
+          {
+            "id": "THERMAL_RADIATOR",
+            "center_mm": [
+              127,
+              15,
+              -10
+            ],
+            "size_mm": [
+              49.5,
+              186,
+              159
+            ]
+          },
+          {
+            "id": "LIDAR_DOME",
+            "center_mm": [
+              0,
+              160,
+              0
+            ],
+            "size_mm": [
+              130,
+              170,
+              130
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "R1",
+            "part_a": "AVIONICS_BAY",
+            "part_b": "CORE_MANIFOLD",
+            "axis": "X",
+            "min_gap_mm": 30
+          },
+          {
+            "id": "R2",
+            "part_a": "LIDAR_DOME",
+            "part_b": "AVIONICS_BAY",
+            "axis": "Y",
+            "min_gap_mm": 25
+          }
+        ],
+        "table_mm": {
+          "width": 1560,
+          "depth": 930
+        },
+        "sentence": "Someone must be able to lift the lid of the box."
+      },
+      "response": {
+        "schema": "spatialspec.propose.response/1",
+        "request_id": "00bc45387b558d11f987949457e8148d",
+        "prompt_id": "eafd01b1923c39c5",
+        "model": {
+          "requested": "gemini-4-neon",
+          "version": "gemini-4-neon",
+          "thinking_level": "LOW",
+          "location": "global"
+        },
+        "latency_ms": 14371,
+        "usage": {
+          "prompt_tokens": 1795,
+          "output_tokens": 278,
+          "thoughts_tokens": 1414,
+          "cost_micro_usd": 30765
+        },
+        "finish_reason": "STOP",
+        "model_input": "BOXES (centre; full size)\n- BASE_RING: centre (0, -160, 0); size (242, 59.8, 242)\n- CORE_MANIFOLD: centre (0, -10, 0); size (140, 226.4, 140)\n- AVIONICS_BAY: centre (-160, 10, 20); size (141, 120, 113)\n- THERMAL_RADIATOR: centre (127, 15, -10); size (49.5, 186, 159)\n- LIDAR_DOME: centre (0, 160, 0); size (130, 170, 130)\n\nEXISTING RULES\n- R1: the gap between AVIONICS_BAY and CORE_MANIFOLD on X is at least 30\n- R2: the gap between LIDAR_DOME and AVIONICS_BAY on Y is at least 25\n\nALLOWED MOVES FOR THIS REQUEST (level 2: redesign of the avionics bracket is approved)\n- AVIONICS_BAY: dx from -90 to 90; dy from -70 to 100; dz 0\n- LIDAR_DOME: dx 0; dy from 0 to 8; dz 0\n- every other part: no move\n\nTABLE\n- 1560 wide, 930 deep\n\nUSER SENTENCE\n\"Someone must be able to lift the lid of the box.\"\n",
+        "model_output": "{\n  \"moves\": [\n    {\n      \"part_id\": \"AVIONICS_BAY\",\n      \"dx_mm\": -11,\n      \"dy_mm\": -45,\n      \"dz_mm\": 0\n    }\n  ],\n  \"rules\": [\n    {\n      \"part_a\": \"LIDAR_DOME\",\n      \"part_b\": \"AVIONICS_BAY\",\n      \"axis\": \"Y\",\n      \"min_gap_mm\": 50,\n      \"description\": \"Clearance to lift avionics bay lid\"\n    }\n  ],\n  \"view\": \"NONE\",\n  \"assumptions\": [\n    \"Assumed 'the box' refers to AVIONICS_BAY.\",\n    \"Assumed 50 mm vertical clearance is needed to lift the lid.\"\n  ],\n  \"feasible_claim\": true,\n  \"explanation\": \"Moved AVIONICS_BAY down 45 mm to provide 50 mm vertical clearance under LIDAR_DOME for lifting the lid, and shifted it 11 mm in -X to meet the 30 mm gap rule with CORE_MANIFOLD.\"\n}"
+      },
+      "expected_verdict": "VERIFIED"
+    },
+    {
+      "id": "ASK-3",
+      "label": "The launch",
+      "captured_at_utc": "2026-12-28T12:53:25Z",
+      "prompt_id": "eafd01b1923c39c5",
+      "request": {
+        "schema": "spatialspec.propose.request/1",
+        "design_level": 2,
+        "parts": [
+          {
+            "id": "BASE_RING",
+            "center_mm": [
+              0,
+              -160,
+              0
+            ],
+            "size_mm": [
+              242,
+              59.8,
+              242
+            ]
+          },
+          {
+            "id": "CORE_MANIFOLD",
+            "center_mm": [
+              0,
+              -10,
+              0
+            ],
+            "size_mm": [
+              140,
+              226.4,
+              140
+            ]
+          },
+          {
+            "id": "AVIONICS_BAY",
+            "center_mm": [
+              -160,
+              10,
+              20
+            ],
+            "size_mm": [
+              141,
+              120,
+              113
+            ]
+          },
+          {
+            "id": "THERMAL_RADIATOR",
+            "center_mm": [
+              127,
+              15,
+              -10
+            ],
+            "size_mm": [
+              49.5,
+              186,
+              159
+            ]
+          },
+          {
+            "id": "LIDAR_DOME",
+            "center_mm": [
+              0,
+              160,
+              0
+            ],
+            "size_mm": [
+              130,
+              170,
+              130
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "R1",
+            "part_a": "AVIONICS_BAY",
+            "part_b": "CORE_MANIFOLD",
+            "axis": "X",
+            "min_gap_mm": 30
+          },
+          {
+            "id": "R2",
+            "part_a": "LIDAR_DOME",
+            "part_b": "AVIONICS_BAY",
+            "axis": "Y",
+            "min_gap_mm": 25
+          }
+        ],
+        "table_mm": {
+          "width": 1560,
+          "depth": 930
+        },
+        "sentence": "Everything shakes at launch. Give both gaps some margin."
+      },
+      "response": {
+        "schema": "spatialspec.propose.response/1",
+        "request_id": "904d406e8dda46d06d1ffd67066013e7",
+        "prompt_id": "eafd01b1923c39c5",
+        "model": {
+          "requested": "gemini-4-neon",
+          "version": "gemini-4-neon",
+          "thinking_level": "LOW",
+          "location": "global"
+        },
+        "latency_ms": 16484,
+        "usage": {
+          "prompt_tokens": 1794,
+          "output_tokens": 336,
+          "thoughts_tokens": 1737,
+          "cost_micro_usd": 36477
+        },
+        "finish_reason": "STOP",
+        "model_input": "BOXES (centre; full size)\n- BASE_RING: centre (0, -160, 0); size (242, 59.8, 242)\n- CORE_MANIFOLD: centre (0, -10, 0); size (140, 226.4, 140)\n- AVIONICS_BAY: centre (-160, 10, 20); size (141, 120, 113)\n- THERMAL_RADIATOR: centre (127, 15, -10); size (49.5, 186, 159)\n- LIDAR_DOME: centre (0, 160, 0); size (130, 170, 130)\n\nEXISTING RULES\n- R1: the gap between AVIONICS_BAY and CORE_MANIFOLD on X is at least 30\n- R2: the gap between LIDAR_DOME and AVIONICS_BAY on Y is at least 25\n\nALLOWED MOVES FOR THIS REQUEST (level 2: redesign of the avionics bracket is approved)\n- AVIONICS_BAY: dx from -90 to 90; dy from -70 to 100; dz 0\n- LIDAR_DOME: dx 0; dy from 0 to 8; dz 0\n- every other part: no move\n\nTABLE\n- 1560 wide, 930 deep\n\nUSER SENTENCE\n\"Everything shakes at launch. Give both gaps some margin.\"\n",
+        "model_output": "{\n  \"moves\": [\n    {\n      \"part_id\": \"AVIONICS_BAY\",\n      \"dx_mm\": -20.5,\n      \"dy_mm\": -30,\n      \"dz_mm\": 0\n    }\n  ],\n  \"rules\": [\n    {\n      \"part_a\": \"AVIONICS_BAY\",\n      \"part_b\": \"CORE_MANIFOLD\",\n      \"axis\": \"X\",\n      \"min_gap_mm\": 40,\n      \"description\": \"Launch margin on X gap\"\n    },\n    {\n      \"part_a\": \"LIDAR_DOME\",\n      \"part_b\": \"AVIONICS_BAY\",\n      \"axis\": \"Y\",\n      \"min_gap_mm\": 35,\n      \"description\": \"Launch margin on Y gap\"\n    }\n  ],\n  \"view\": \"NONE\",\n  \"assumptions\": [\n    \"Added 10 mm launch margin to both existing clearance rules (X >= 40 mm, Y >= 35 mm).\"\n  ],\n  \"feasible_claim\": true,\n  \"explanation\": \"Moved AVIONICS_BAY by -20.5 mm on X and -30 mm on Y to add a 10 mm launch margin above both existing clearance rules, targeting 40 mm on X and 35 mm on Y.\"\n}"
+      },
+      "expected_verdict": "VERIFIED"
+    }
+  ]
+}

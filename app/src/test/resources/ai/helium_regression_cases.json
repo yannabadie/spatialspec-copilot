@@ -1,0 +1,712 @@
+{
+  "schema": "spatialspec.helium-regression-cases/1",
+  "reference": "2026-12-22_pico-gemini-spec-revue-helium.md",
+  "lengths": [
+    {
+      "id": "B1-sentence-dot",
+      "text": "Give the bay clearance of at least 110.",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-greater-equal",
+      "text": "Need gap >=110 above the bay.",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-minimum-colon",
+      "text": "minimum: 110",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-min-equals",
+      "text": "min = 110",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-greater-equal-spaced",
+      "text": "Need gap >= 110 above the bay.",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-move-leak-purpose",
+      "text": "Push the thermal radiator outboard for 60 mm of cooling airflow gap.",
+      "lengths": [
+        [
+          "60 mm",
+          60,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-move-leak-so-above",
+      "text": "Lower the bay so the dome has 40 mm above it",
+      "lengths": [
+        [
+          "40 mm",
+          40,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-move-wrong-part-parse",
+      "text": "Raise the LiDAR dome 21 mm.",
+      "lengths": [
+        [
+          "21 mm",
+          21,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-move-signed-parse",
+      "text": "Shift the avionics bay +11 mm laterally.",
+      "lengths": [
+        [
+          "11 mm",
+          11,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-keep-breathing-move",
+      "text": "Raise the dome 8 mm and keep at least 30 mm to the core",
+      "lengths": [
+        [
+          "8 mm",
+          8,
+          "MOVE"
+        ],
+        [
+          "30 mm",
+          30,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-in-dot",
+      "text": "Our wide-angle LiDAR needs at least 4 in. above the avionics bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-scientific",
+      "text": "Our wide-angle LiDAR needs at least 1.1e2 mm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-scientific-signed",
+      "text": "Need 1e+2 mm clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-ligature-mm",
+      "text": "Need 45 ㎜ clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-ligature-cm",
+      "text": "Need 45 ㎝ clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-number-word-nineteen",
+      "text": "Give the radiator at least nineteen cm from the core.",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-thirteen",
+      "text": "thirteen mm",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-fourteen",
+      "text": "fourteen mm",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-sixteen",
+      "text": "sixteen mm",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-seventeen",
+      "text": "seventeen mm",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-eighteen",
+      "text": "eighteen mm",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-zero",
+      "text": "zero mm",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-number-word-dozen",
+      "text": "a dozen inches",
+      "stop": "NUMBER_WORD"
+    },
+    {
+      "id": "B3-triple-and",
+      "text": "Need 110 and 30 and 25 mm clearance.",
+      "lengths": [
+        [
+          "110 mm",
+          110,
+          "CLEARANCE"
+        ],
+        [
+          "30 mm",
+          30,
+          "CLEARANCE"
+        ],
+        [
+          "25 mm",
+          25,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-underscore-prefix",
+      "text": "Need gap_110mm above the bay.",
+      "lengths": [
+        [
+          "110mm",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "M2-no-greater-than",
+      "text": "Keep the bay gap no greater than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-fewer-than",
+      "text": "Keep the bay gap fewer than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-not-above",
+      "text": "Keep the bay gap not above 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M3-negated-move",
+      "text": "Do not move the avionics bay 12 mm; leave R1 alone.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M4-strict-parse",
+      "text": "Our LiDAR needs at least 83.04 mm above the bay.",
+      "lengths": [
+        [
+          "83.04 mm",
+          83.04,
+          "CLEARANCE"
+        ]
+      ]
+    }
+  ],
+  "verifier": [
+    {
+      "id": "B1-dot",
+      "sentence": "Give the bay clearance of at least 110.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "110"
+      ]
+    },
+    {
+      "id": "B1-ge",
+      "sentence": "Need gap >=110 above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "110"
+      ]
+    },
+    {
+      "id": "B1-mincolon",
+      "sentence": "minimum: 110",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "110"
+      ]
+    },
+    {
+      "id": "B2-gap-leak",
+      "sentence": "Push the thermal radiator outboard for 60 mm of cooling airflow gap.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -60,
+          -20,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 79.5,
+        "R2": 25
+      },
+      "uncovered": [
+        "60 mm"
+      ]
+    },
+    {
+      "id": "B2-wrong-part",
+      "sentence": "Raise the LiDAR dome 21 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "21 mm"
+      ]
+    },
+    {
+      "id": "B2-wrong-sign",
+      "sentence": "Shift the avionics bay +11 mm laterally.",
+      "level": 1,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 5
+      },
+      "uncovered": [
+        "11 mm"
+      ]
+    },
+    {
+      "id": "B2-wrong-axis",
+      "sentence": "Move the bay 12 mm vertically.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5
+      },
+      "uncovered": [
+        "12 mm"
+      ]
+    },
+    {
+      "id": "B3-in-dot",
+      "sentence": "Our wide-angle LiDAR needs at least 4 in. above the avionics bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "LIDAR_DOME",
+          "AVIONICS_BAY",
+          "Y",
+          4
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26,
+        "G1": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-scientific",
+      "sentence": "Our wide-angle LiDAR needs at least 1.1e2 mm above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-number-word",
+      "sentence": "Give the radiator at least nineteen cm from the core.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-triple",
+      "sentence": "Need 110 and 30 and 25 mm clearance.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ],
+        [
+          "LIDAR_DOME",
+          "AVIONICS_BAY",
+          "Y",
+          25
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26,
+        "G1": 30.5,
+        "G2": 26
+      },
+      "uncovered": [
+        "110 mm"
+      ]
+    },
+    {
+      "id": "B3-underscore",
+      "sentence": "Need gap_110mm above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "110mm"
+      ]
+    },
+    {
+      "id": "M2-upper-synonym",
+      "sentence": "Keep the bay gap no greater than 10 mm and fix R1.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26,
+        "G1": 30.5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M3-negated-move",
+      "sentence": "Do not move the avionics bay 12 mm; leave R1 alone.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M4-strict-tolerance",
+      "sentence": "Our LiDAR needs at least 83.04 mm above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          0,
+          -70,
+          0
+        ],
+        "LIDAR_DOME": [
+          0,
+          8,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "LIDAR_DOME",
+          "AVIONICS_BAY",
+          "Y",
+          83
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 19.5,
+        "R2": 83,
+        "G1": 83
+      },
+      "uncovered": [
+        "83.04 mm"
+      ]
+    }
+  ],
+  "parser": [
+    {
+      "id": "B10-reversed-duplicate-pair",
+      "raw": "{\"moves\":[],\"rules\":[{\"part_a\":\"AVIONICS_BAY\",\"part_b\":\"CORE_MANIFOLD\",\"axis\":\"X\",\"min_gap_mm\":45,\"description\":\"a\"},{\"part_a\":\"CORE_MANIFOLD\",\"part_b\":\"AVIONICS_BAY\",\"axis\":\"X\",\"min_gap_mm\":45,\"description\":\"b\"}],\"view\":\"NONE\",\"assumptions\":[],\"feasible_claim\":false,\"explanation\":\"ok\"}",
+      "code": "BAD_RULE"
+    },
+    {
+      "id": "M1-nonfinite-number",
+      "raw": "{\"moves\":[],\"rules\":[{\"part_a\":\"AVIONICS_BAY\",\"part_b\":\"CORE_MANIFOLD\",\"axis\":\"X\",\"min_gap_mm\":1e999,\"description\":\"a\"}],\"view\":\"NONE\",\"assumptions\":[],\"feasible_claim\":false,\"explanation\":\"ok\"}",
+      "code": "BAD_VALUE"
+    },
+    {
+      "id": "M1-escaped-duplicate-key",
+      "raw": "{\"moves\":[],\"rules\":[],\"vi\\u0065w\":\"NONE\",\"view\":\"NONE\",\"assumptions\":[],\"feasible_claim\":false,\"explanation\":\"ok\"}",
+      "code": "BAD_KEYS"
+    }
+  ],
+  "canary": [
+    {
+      "id": "B4-clearance-lower",
+      "text": "clearance",
+      "word": "CLEAR",
+      "match": false
+    },
+    {
+      "id": "B4-clearance-upper",
+      "text": "CLEARANCE",
+      "word": "CLEAR",
+      "match": false
+    },
+    {
+      "id": "B4-isolated-clear",
+      "text": "x CLEAR y",
+      "word": "CLEAR",
+      "match": true
+    },
+    {
+      "id": "B4-punctuated-clear",
+      "text": "CLEAR;",
+      "word": "CLEAR",
+      "match": true
+    },
+    {
+      "id": "B4-case-sensitive",
+      "text": "clear",
+      "word": "CLEAR",
+      "match": false
+    },
+    {
+      "id": "B4-preset-target",
+      "text": "Preset\u0020target",
+      "word": "Preset\u0020target",
+      "match": true
+    },
+    {
+      "id": "B4-preset-target-glued",
+      "text": "Preset\u0020targeted",
+      "word": "Preset\u0020target",
+      "match": false
+    },
+    {
+      "id": "B4-number-boundary-ok",
+      "text": "table 1560 wide",
+      "word": "Preset\u0020target",
+      "match": false
+    }
+  ]
+}

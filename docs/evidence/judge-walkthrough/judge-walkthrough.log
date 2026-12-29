@@ -1,0 +1,198 @@
+
+=== SpatialSpec Copilot — scripted judge walkthrough ===
+date_utc=2026-12-29T13:35:38Z
+package=com.yannabadie.spatialspeccopilot
+apk=<home>/orca/workspaces/spatialspec-copilot/lot-v12-logs/debug-4debb56/app/build/outputs/apk/debug/app-debug.apk
+apk_sha256=76962a4438191e85d14c85acbd3d66435c3ccb5823a83884559be202a46d1e6e
+rooms=livingroom,museum,bedroom
+ui_method=interact
+emulator audio: muted (adb shell cmd audio adj-mute 3; verified STREAM_MUSIC Muted: true; Muted Internally: false; volume: 0; get-stream-volume 3: 0)
+
+run_id=20261229T133538Z
+## Cold install
+Cold install: uninstalling com.yannabadie.spatialspeccopilot wipes existing app data (preferences, exported sign-off JSON) on emulator-5554.
+uninstalled=com.yannabadie.spatialspeccopilot
+Success
+Installing <home>/orca/workspaces/spatialspec-copilot/lot-v12-logs/debug-4debb56/app/build/outputs/apk/debug/app-debug.apk -> emulator-5554...
+Performing Streamed Install
+Success
+installed=com.yannabadie.spatialspeccopilot versionCode=3 versionName=1.2 debuggable=true
+installed=com.yannabadie.spatialspeccopilot versionCode=3 versionName=1.2 debuggable=true
+camera: reset to origin
+tool_status=SUCCESS summary=No camera override to restore.
+
+## Scene: livingroom_day
+The PICO Emulator background is already livingroom_day.
+background requested: livingroom_day
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+12-29 14:35:44.206 29847 29847 I SpatialSpecStage: ORBITAL-DOCK-M4 mesh pipeline ready: USDZ PBR 5/5
+capture 01-livingroom-onboarding.jpg bytes=189890 sha256=45d40f664d32400546a03bfdb117f660c62fe5ce2d539850b8d6b00cd6a2fd13 — Fresh cold launch in livingroom_day with its first card: one button and the line about the room.
+
+## Living room — place on my table, authorize, diagnose
+ui: clicked "Place it on my table" via pico-cli interact act (tool_status=SUCCESS)
+capture 02-permission-dialog.jpg bytes=199267 sha256=7a63b81f1435104dae875d55e7db7457bda57153f66601e542ddd68612491e81 — PICO scene-data permission dialog opened by Place it on my table.
+ui: clicked "Allow" via com.picoxr.systemui node n_uZSXEZ9gmPzKSUy-1gdEsPm_
+12-29 14:35:43.519 29847 29847 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=VIEWER_POSE(0.000, -0.256, true) pending=false activeCase=none
+12-29 14:35:43.591 29847 29905 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=DENIED planeState=INITIALIZED meshState=INITIALIZED observedMs=567 calmMs=1500 maxWaitMs=15000 planes=0 meshes=0 firstPlaneMs=none firstMeshMs=none tables=0 floors=0 other=0 tableCandidates=0 nearestTable=n/a m discovery=PERMISSION_REQUIRED runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=PERMISSION_DENIED
+12-29 14:35:43.591 29847 29905 I SpatialSpecSurface: SpatialSpecSurface DECISION source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableTopY=1.140 center=(-0.020,-1.400) size=(0.660,0.460) method=REFERENCE_TABLETOP detected=false discovery=PERMISSION_REQUIRED reason=PERMISSION_DENIED [spatialPlatform=true, emulator=true, perm=DENIED, permRequested=false, planeState=INITIALIZED, meshState=INITIALIZED, config=both, observedMs=567, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=0, meshes=0, tables=0, floors=0, other=0, nearestTable=n/a m, discovery=PERMISSION_REQUIRED, fallbackReason=PERMISSION_DENIED]
+12-29 14:35:43.593 29847 29847 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SURFACE_PROBE(both, planes=0, meshes=0, source=REFERENCE_FALLBACK) pending=false activeCase=none
+12-29 14:35:45.169 29847 29847 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SYNC_MESH_STATUS(5/5) pending=false activeCase=none
+12-29 14:35:57.616 29847 29847 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SURFACE_PERMISSION(GRANTED) pending=false activeCase=none
+12-29 14:36:03.095 29847 30118 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=5448 calmMs=1500 maxWaitMs=15000 planes=97 meshes=69 firstPlaneMs=3685 firstMeshMs=3536 tables=8 floors=3 other=155 tableCandidates=1 nearestTable=0.431 m discovery=TABLE_READY runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=NONE
+12-29 14:36:03.095 29847 30118 I SpatialSpecSurface: SpatialSpecSurface DECISION source=MESH_ANCHOR surfaceId=SURFACE-01 tableTopY=0.542 center=(0.121,-0.672) size=(1.564,0.927) method=MESH_GEOMETRY_FIT anchorUuid=ANCHOR-01 detected=true discovery=TABLE_READY candidates=1 distance=0.433 m [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=5448, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=97, meshes=69, tables=8, floors=3, other=155, nearestTable=0.43 m, discovery=TABLE_READY]
+12-29 14:36:03.096 29847 29847 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SURFACE_PROBE(both, planes=97, meshes=69, source=MESH_ANCHOR) pending=false activeCase=none
+12-29 14:36:03.106 29847 29847 I SpatialSpecStage: SURFACE_STATE mode=DEVICE_SPATIAL_SURFACE source=MESH_ANCHOR surfaceId=SURFACE-01 anchorUuid=ANCHOR-01 tableY=0.54235166 center=(0.12055534,-0.6722399) size=(1.5638965,0.9273446) pivotY=0.73235166 assemblyScale=1.0 discovery=TABLE_READY candidates=1 selectedCandidate=SURFACE-01 rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=32 permission=GRANTED fallbackReason=NONE
+12-29 14:36:03.113 29847 29847 I SpatialSpecStage: SCENE_VERDICT tone=AMBER visible=true isolation=none section=false scale=1.0 action=SNAP_TO_SURFACE(DEVICE_SPATIAL_SURFACE) pending=false activeCase=none
+12-29 14:35:43.515 29847 29847 I SpatialSpecStage: HMD_POSE raw=(0.000,1.650,0.000) content=(0.000,1.650,-0.256) pitch=0.0 poseAvailable=true
+12-29 14:36:04.201 29847 29847 I SpatialSpecStage: LOOK_DOWN_GUIDE visible=true pitch=0.0 seated=true poseKnown=true
+capture 03-livingroom-after-allow.jpg bytes=162331 sha256=19713044877b01de046a705b36f317f9e364a07f70d015517a2ed4b5451ef6f5 — After Allow and auto-seat at the horizontal eye-level pose: the table and seated assembly are below the field of view and the non-blocking 'Look down at your table' guide is visible below the gaze axis (documented look-down observation).
+camera: lower the gaze 50 degrees and turn 12 degrees right to frame the seated model, verdict and panels
+tool_status=SUCCESS summary=Camera plan completed.
+12-29 14:36:08.718 29847 29847 I SpatialSpecStage: LOOK_DOWN_GUIDE visible=false pitch=-22.2 seated=true poseKnown=true
+capture 04-livingroom-seated.jpg bytes=253712 sha256=5e6cb4492854ad1320f085a2388b69f941748e05f083efa28444a5d4a4d0632a — Seated model on the living-room TABLE: its two gaps marked in red, one sign and one card; the look-down guide is absent.
+ui: clicked "Engineer’s tools" via fresh published node n_yhhRXzSiwq9GiaZerGnIOepk
+ui: clicked "Advanced" via pico-cli interact act (tool_status=SUCCESS)
+ui: Advanced drawer opened
+ui: clicked "ALPHA" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:36:32.833 29847 29847 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(ALPHA, status=CANDIDATE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=none pending=true
+12-29 14:36:32.839 29847 29847 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c 17ms actions=6
+capture 05-livingroom-alpha-proposal.jpg bytes=273399 sha256=32297fffefe19a7028f61fc595cfd4a5b2069464e0211db250bd694c68be8cbb — ALPHA proposal opened from the Advanced drawer, with room-constrained plan and Apply plan.
+ui: clicked "Apply plan" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:36:43.621 29847 29847 I SpatialSpecStage: DIAGNOSIS action=CONFIRM_DIAGNOSIS() decision=APPLIED source=RULE_BASED_OFFLINE caseId=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=ALPHA pending=false
+capture 06-livingroom-alpha-applied.jpg bytes=267945 sha256=a4e7fe6799be6912107880336b7ca0e2566b91a7e5fbf8c01c77abab85364ff6 — ALPHA plan applied (AVN selected, X section, envelopes and pins).
+ui: Advanced drawer already open
+ui: clicked "BETA" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:36:56.915 29847 29847 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(BETA, status=CANDIDATE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=BETA status=CANDIDATE inputHash=04ca32750a97efe71a22396a20bc7ad279deabf34ea2cfa564cdbc1af17ab6e0 bestAchievable=n/a shortfall=n/a limitingRule=R2 activeCase=ALPHA pending=true
+12-29 14:36:56.918 29847 29847 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=BETA status=CANDIDATE inputHash=04ca32750a97efe71a22396a20bc7ad279deabf34ea2cfa564cdbc1af17ab6e0 32ms actions=7
+capture 07-livingroom-beta-proposal.jpg bytes=271135 sha256=8595cbd74a6e4aff6655029f9a8aaa418db1096d70e4abff2f7eb181e36f2932 — BETA proposal card over the ALPHA-applied scene.
+ui: clicked "Apply plan" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:37:07.317 29847 29847 I SpatialSpecStage: DIAGNOSIS action=CONFIRM_DIAGNOSIS() decision=APPLIED source=RULE_BASED_OFFLINE caseId=BETA status=CANDIDATE inputHash=04ca32750a97efe71a22396a20bc7ad279deabf34ea2cfa564cdbc1af17ab6e0 bestAchievable=n/a shortfall=n/a limitingRule=R2 activeCase=BETA pending=false
+capture 08-livingroom-beta-applied.jpg bytes=284774 sha256=7204848f4ce8423a8f17b3d3bb6df7feeb6ba341aa780134e7a385765d1a752c — BETA plan applied (OPT selected, Y section).
+ui: Advanced drawer already open
+ui: clicked "+5 mm TEST" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:37:20.693 29847 29847 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(ALPHA, status=INFEASIBLE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=ALPHA status=INFEASIBLE inputHash=15670600c30affb278e28e3b053e1719c2a0dcab3eb3a4bc87852cb1dea3d884 bestAchievable=-18.5 shortfall=23.5 limitingRule=R1 activeCase=BETA pending=true
+12-29 14:37:20.698 29847 29847 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=ALPHA status=INFEASIBLE inputHash=15670600c30affb278e28e3b053e1719c2a0dcab3eb3a4bc87852cb1dea3d884 8ms actions=0
+capture 09-livingroom-infeasible.jpg bytes=285007 sha256=fe3f3055c9cbb4d70eb5d074b93b5caadb1295fb2e357b0c4eddc3d0842f901f — INFEASIBLE proposal from +5 mm TEST (red card, Close only).
+ui: clicked "Close" via pico-cli interact act (tool_status=SUCCESS)
+ui: clicked "Hide Advanced" via pico-cli interact act (tool_status=SUCCESS)
+ui: Advanced drawer closed
+ui: clicked "Export Sign-Off" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:37:50.981 29847 29847 I SpatialSpecStage: Exported Engineering Sign-Off Brief -> signoff_orbital_dock_m4.json (7825 bytes, REV A, 4/5 PASS (1 WARN), OFFLINE_COMPUTED, 12 DSL ops)
+capture 10-livingroom-export.jpg bytes=284009 sha256=5c790c81cf228240c3808d16047903bcb46405b05c61e4cf8d969de88bfd0fe6 — Engineering Sign-Off Brief receipt card after BETA apply.
+camera: reset to origin
+tool_status=SUCCESS summary=Original camera restored.
+
+## Scene: museum_day
+Switched the PICO Emulator background to museum_day.
+background requested: museum_day
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+12-29 14:38:11.188 32450 32620 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=7665 calmMs=1500 maxWaitMs=15000 planes=71 meshes=55 firstPlaneMs=5460 firstMeshMs=5342 tables=4 floors=5 other=117 tableCandidates=0 nearestTable=14.478 m discovery=TABLE_TOO_FAR runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=TABLE_TOO_FAR: nearest TABLE anchor 14.48 m exceeds 2.50 m limit
+12-29 14:38:11.188 32450 32620 I SpatialSpecSurface: SpatialSpecSurface DECISION source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableTopY=1.140 center=(-0.020,-1.400) size=(0.660,0.460) method=REFERENCE_TABLETOP detected=false discovery=TABLE_TOO_FAR reason=TABLE_TOO_FAR: nearest TABLE anchor 14.48 m exceeds 2.50 m limit [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=7665, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=71, meshes=55, tables=4, floors=5, other=117, nearestTable=14.48 m, discovery=TABLE_TOO_FAR, fallbackReason=TABLE_TOO_FAR: nearest TABLE anchor 14.48 m exceeds 2.50 m limit]
+capture 11-museum-far.jpg bytes=243332 sha256=dec30e02b20f45e89fd51305a1217070df8ddd1b7fe0fdb7634db6b8f792b813 — museum_day default probe before moving toward the table.
+camera: turn left 35° and move forward 12.1 m toward the museum table
+tool_status=SUCCESS summary=Camera plan completed.
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+12-29 14:38:21.334   778   778 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=VIEWER_POSE(0.000, -0.256, true) pending=false activeCase=none
+12-29 14:38:22.771   778   778 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SYNC_MESH_STATUS(5/5) pending=false activeCase=none
+12-29 14:38:29.222   778   930 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=8409 calmMs=1500 maxWaitMs=15000 planes=71 meshes=55 firstPlaneMs=5988 firstMeshMs=5843 tables=4 floors=5 other=117 tableCandidates=1 nearestTable=2.379 m discovery=TABLE_READY runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=NONE
+12-29 14:38:29.222   778   930 I SpatialSpecSurface: SpatialSpecSurface DECISION source=MESH_ANCHOR surfaceId=SURFACE-02 tableTopY=1.565 center=(-0.043,-2.634) size=(0.997,0.997) method=MESH_VERTEX_BOUNDS anchorUuid=ANCHOR-02 detected=true discovery=TABLE_READY candidates=1 distance=2.379 m [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=8409, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=71, meshes=55, tables=4, floors=5, other=117, nearestTable=2.38 m, discovery=TABLE_READY]
+12-29 14:38:29.223   778   778 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SURFACE_PROBE(both, planes=71, meshes=55, source=MESH_ANCHOR) pending=false activeCase=none
+12-29 14:38:29.226   778   778 I SpatialSpecStage: SURFACE_STATE mode=DEVICE_SPATIAL_SURFACE source=MESH_ANCHOR surfaceId=SURFACE-02 anchorUuid=ANCHOR-02 tableY=1.5650985 center=(-0.04312381,-2.6343086) size=(0.9965252,0.9965229) pivotY=1.7550986 assemblyScale=1.0 discovery=TABLE_READY candidates=1 selectedCandidate=SURFACE-02 rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=32 permission=GRANTED fallbackReason=NONE
+12-29 14:38:29.230   778   778 I SpatialSpecStage: SCENE_VERDICT tone=AMBER visible=true isolation=none section=false scale=1.0 action=SNAP_TO_SURFACE(DEVICE_SPATIAL_SURFACE) pending=false activeCase=none
+capture 12-museum-seated.jpg bytes=181332 sha256=c09f020593f65478f21f87a3f35ae05d46cb07eac14ea21eb07d2a734be84859 — Auto-seated on the about one metre museum TABLE: one sign and one card.
+ui: clicked "Engineer’s tools" via fresh published node n_7hxKtzNJ2uVReqycrLVdvXud
+ui: clicked "Scale +" via pico-cli interact act (tool_status=SUCCESS)
+ui: clicked "Scale +" via pico-cli interact act (tool_status=SUCCESS)
+ui: clicked "Scale +" via pico-cli interact act (tool_status=SUCCESS)
+ui: clicked "Scale +" via pico-cli interact act (tool_status=SUCCESS)
+capture 13-museum-scaled-165.jpg bytes=192028 sha256=3fab88bac8619ec2f19a39d40a78311d3ab522f8815a85ac6a8087fa5b6dd8f7 — Museum assembly scaled four steps to 1.65x: amber contour, section cut and 3D verdict.
+ui: clicked "Advanced" via pico-cli interact act (tool_status=SUCCESS)
+ui: Advanced drawer opened
+ui: clicked "ALPHA" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:39:18.273   778   778 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(ALPHA, status=CANDIDATE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=none pending=true
+12-29 14:39:18.273   778   778 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c 17ms actions=6
+capture 14-museum-alpha.jpg bytes=201350 sha256=8b141b6557cb1c058e757f6813d5e85f68f5f0abb7d69c41e8595176ac614a80 — Museum ALPHA proposal from the Advanced drawer over the 1.65x section-cut scene.
+camera: reset to origin
+tool_status=SUCCESS summary=Original camera restored.
+
+## Scene: bedroom_day
+Switched the PICO Emulator background to bedroom_day.
+background requested: bedroom_day
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+12-29 14:39:36.316  3609  3687 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=7273 calmMs=1500 maxWaitMs=15000 planes=57 meshes=48 firstPlaneMs=5004 firstMeshMs=4830 tables=3 floors=2 other=100 tableCandidates=0 nearestTable=3.396 m discovery=TABLE_TOO_FAR runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=TABLE_TOO_FAR: nearest TABLE anchor 3.40 m exceeds 2.50 m limit
+12-29 14:39:36.316  3609  3687 I SpatialSpecSurface: SpatialSpecSurface DECISION source=REFERENCE_FALLBACK surfaceId=REFERENCE-CAD-TABLETOP-01 tableTopY=1.140 center=(-0.020,-1.400) size=(0.660,0.460) method=REFERENCE_TABLETOP detected=false discovery=TABLE_TOO_FAR reason=TABLE_TOO_FAR: nearest TABLE anchor 3.40 m exceeds 2.50 m limit [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=7273, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=57, meshes=48, tables=3, floors=2, other=100, nearestTable=3.40 m, discovery=TABLE_TOO_FAR, fallbackReason=TABLE_TOO_FAR: nearest TABLE anchor 3.40 m exceeds 2.50 m limit]
+capture 15-bedroom-far.jpg bytes=322171 sha256=cc0f22aec829cbad04bf38d75206d06382d9db0cdfd0c96389a9b8fef3c6e96d — bedroom_day default probe before moving to the visible round table.
+camera: move to the visible-table pose (round wooden table 0.318 m in the foreground)
+tool_status=SUCCESS summary=Camera plan completed.
+capture 16-bedroom-visible-table-clean.jpg bytes=327955 sha256=a5decb97b5bcbd5de25bf5b4e5d065b668e86b009271b82921ca3bb880c43b20 — Clean bedroom scene at the visible-table pose: round wooden table 0.318 m with its cup in the foreground.
+Launching com.yannabadie.spatialspeccopilot -> emulator-5554...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.yannabadie.spatialspeccopilot/.platform.LaunchActivity }
+12-29 14:39:51.048  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=VIEWER_POSE(0.000, -0.256, true) pending=false activeCase=none
+12-29 14:39:52.508  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SYNC_MESH_STATUS(5/5) pending=false activeCase=none
+12-29 14:39:54.519  4228  4423 I SpatialSpecSurface: PROBE config=both platform=true emulator=true perm=GRANTED planeState=RUNNING meshState=RUNNING observedMs=3963 calmMs=1500 maxWaitMs=15000 planes=57 meshes=48 firstPlaneMs=1598 firstMeshMs=1558 tables=3 floors=2 other=100 tableCandidates=1 nearestTable=1.377 m discovery=TABLE_READY runtime=6.3.0-rls.20261209 rootId=1048576 fallbackReason=NONE
+12-29 14:39:54.519  4228  4423 I SpatialSpecSurface: SpatialSpecSurface DECISION source=MESH_ANCHOR surfaceId=SURFACE-03 tableTopY=0.743 center=(0.106,-1.629) size=(0.318,0.318) method=MESH_GEOMETRY_FIT_UNLABELED anchorUuid=ANCHOR-03 detected=true discovery=TABLE_READY candidates=1 distance=1.377 m [spatialPlatform=true, emulator=true, perm=GRANTED, permRequested=false, planeState=RUNNING, meshState=RUNNING, config=both, observedMs=3963, runtime=6.3.0-rls.20261209, eye=WITHOUT_PERMISSION, hand=WITHOUT_PERMISSION, hmd=SUPPORTED, planes=57, meshes=48, tables=3, floors=2, other=100, nearestTable=1.38 m, discovery=TABLE_READY]
+12-29 14:39:54.520  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=GREEN visible=false isolation=none section=false scale=1.0 action=SURFACE_PROBE(both, planes=57, meshes=48, source=MESH_ANCHOR) pending=false activeCase=none
+12-29 14:39:54.524  4228  4228 I SpatialSpecStage: SURFACE_STATE mode=DEVICE_SPATIAL_SURFACE source=MESH_ANCHOR surfaceId=SURFACE-03 anchorUuid=ANCHOR-03 tableY=0.74313736 center=(0.106350854,-1.6289785) size=(0.31772348,0.31772184) pivotY=0.93313736 assemblyScale=1.0 discovery=TABLE_READY candidates=1 selectedCandidate=SURFACE-03 rejectedTableDistance=n/a farTable=none guidanceDistance=n/a guidanceAzimuth=n/a guidance=none viewer=(0.0,-0.25599998) poseAvailable=true contourPoints=32 permission=GRANTED fallbackReason=NONE
+12-29 14:39:54.526  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=RED visible=true isolation=none section=false scale=1.0 action=SNAP_TO_SURFACE(DEVICE_SPATIAL_SURFACE) pending=false activeCase=none
+capture 17-bedroom-seated.jpg bytes=354219 sha256=4d46a341fdeed2a6d0034f8abfd2f1228f75170d7de4c58a1a0ec36fc2ce8349 — Auto-seated on the visible 0.318 × 0.318 m round wooden table: the red sign says that it is too small, and by how much.
+ui: clicked "Engineer’s tools" via fresh published node n_nP82g1w52oQuiqAvO9XbQBLt
+ui: clicked "Advanced" via pico-cli interact act (tool_status=SUCCESS)
+ui: Advanced drawer opened
+ui: clicked "ALPHA" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:40:19.420  4228  4228 I SpatialSpecStage: DIAGNOSIS action=PROPOSE_DIAGNOSIS(ALPHA, status=CANDIDATE, rules=2) decision=PROPOSED source=RULE_BASED_OFFLINE caseId=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=none pending=true
+12-29 14:40:19.421  4228  4228 I SpatialSpecStage: Copilot computed proposal provider=offline-rule-diagnosis-v1 mode=OFFLINE_COMPUTED case=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c 4ms actions=8
+capture 18-bedroom-alpha-proposal.jpg bytes=365542 sha256=2f2909063b7ff2d9e52eb7abaaf8de79c5a6f26c40f48cccb03091d1b17dab79 — Bedroom ALPHA proposal over the visible round wooden table.
+ui: clicked "Apply plan" via pico-cli interact act (tool_status=SUCCESS)
+12-29 14:40:30.446  4228  4228 I SpatialSpecStage: DIAGNOSIS action=CONFIRM_DIAGNOSIS() decision=APPLIED source=RULE_BASED_OFFLINE caseId=ALPHA status=CANDIDATE inputHash=77ced207dcfee19d91e1baed7ee0c84b2efe16db0ef3a799d558895b6e9ee88c bestAchievable=n/a shortfall=n/a limitingRule=R1 activeCase=ALPHA pending=false
+capture 19-bedroom-alpha-isolated.jpg bytes=358893 sha256=e03f5104bbe093237198964f7ba26cfe43e357ac3d5c9d95511bb7246ffaec8a — After Apply plan: isolated conflict view on the visible round wooden table.
+12-29 14:39:51.044  4228  4228 I SpatialSpecStage: HMD_POSE raw=(0.000,1.650,0.000) content=(0.000,1.650,-0.256) pitch=-29.0 poseAvailable=true
+12-29 14:40:01.569  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=RED visible=true isolation=none section=false scale=1.0 action=SET_ENGINEER_TOOLS(true) pending=false activeCase=none
+12-29 14:40:04.379  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:04.379  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE_TRACKING started managers=mesh
+12-29 14:40:04.628  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:09.621  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:10.721  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=RED visible=true isolation=none section=false scale=1.0 action=TOGGLE_ADVANCED() pending=false activeCase=none
+12-29 14:40:14.621  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:19.421  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=AMBER visible=true isolation=none section=false scale=1.0 action=PROPOSE_DIAGNOSIS(ALPHA, status=CANDIDATE, rules=2) pending=true activeCase=none
+12-29 14:40:19.636  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:24.631  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:29.635  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:30.447  4228  4228 I SpatialSpecStage: SCENE_VERDICT tone=RED visible=true isolation=AVIONICS_BAY+CORE_MANIFOLD section=false scale=0.65 action=CONFIRM_DIAGNOSIS() pending=false activeCase=ALPHA
+12-29 14:40:34.631  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:39.634  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:44.633  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:49.632  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:54.630  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-29 14:40:59.633  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-03 source=MESH_ANCHOR anchorUuid=ANCHOR-03 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+bedroom seat stability: held 25 s after isolation with same PID 4228, fresh dated ANCHOR_PRESENCE on the same anchor (ANCHOR-03), same view ((0.0,-0.25599998)) and same isolation/scale, no SURFACE_LOST
+hold checked pose before/after: surfaceId=SURFACE-03 viewer=(0.0,-0.25599998) pivot/assembly unchanged, orientation HMD=0.000,1.650,0.000
+ui: clicked optional "Float Stage" via fresh published node n_OaDN4adGnLPR7YdJdIDk6TaX
+presence tracking session check: OK started=mesh stopped=mesh
+12-29 14:41:07.455  4228  4228 I SpatialSpecStage: ANCHOR_PRESENCE_TRACKING stopped managers=mesh
+
+## Captures
+  45d40f664d32400546a03bfdb117f660c62fe5ce2d539850b8d6b00cd6a2fd13  01-livingroom-onboarding.jpg
+  7a63b81f1435104dae875d55e7db7457bda57153f66601e542ddd68612491e81  02-permission-dialog.jpg
+  19713044877b01de046a705b36f317f9e364a07f70d015517a2ed4b5451ef6f5  03-livingroom-after-allow.jpg
+  5e6cb4492854ad1320f085a2388b69f941748e05f083efa28444a5d4a4d0632a  04-livingroom-seated.jpg
+  32297fffefe19a7028f61fc595cfd4a5b2069464e0211db250bd694c68be8cbb  05-livingroom-alpha-proposal.jpg
+  a4e7fe6799be6912107880336b7ca0e2566b91a7e5fbf8c01c77abab85364ff6  06-livingroom-alpha-applied.jpg
+  8595cbd74a6e4aff6655029f9a8aaa418db1096d70e4abff2f7eb181e36f2932  07-livingroom-beta-proposal.jpg
+  7204848f4ce8423a8f17b3d3bb6df7feeb6ba341aa780134e7a385765d1a752c  08-livingroom-beta-applied.jpg
+  fe3f3055c9cbb4d70eb5d074b93b5caadb1295fb2e357b0c4eddc3d0842f901f  09-livingroom-infeasible.jpg
+  5c790c81cf228240c3808d16047903bcb46405b05c61e4cf8d969de88bfd0fe6  10-livingroom-export.jpg
+  dec30e02b20f45e89fd51305a1217070df8ddd1b7fe0fdb7634db6b8f792b813  11-museum-far.jpg
+  c09f020593f65478f21f87a3f35ae05d46cb07eac14ea21eb07d2a734be84859  12-museum-seated.jpg
+  3fab88bac8619ec2f19a39d40a78311d3ab522f8815a85ac6a8087fa5b6dd8f7  13-museum-scaled-165.jpg
+  8b141b6557cb1c058e757f6813d5e85f68f5f0abb7d69c41e8595176ac614a80  14-museum-alpha.jpg
+  cc0f22aec829cbad04bf38d75206d06382d9db0cdfd0c96389a9b8fef3c6e96d  15-bedroom-far.jpg
+  a5decb97b5bcbd5de25bf5b4e5d065b668e86b009271b82921ca3bb880c43b20  16-bedroom-visible-table-clean.jpg
+  4d46a341fdeed2a6d0034f8abfd2f1228f75170d7de4c58a1a0ec36fc2ce8349  17-bedroom-seated.jpg
+  2f2909063b7ff2d9e52eb7abaaf8de79c5a6f26c40f48cccb03091d1b17dab79  18-bedroom-alpha-proposal.jpg
+  e03f5104bbe093237198964f7ba26cfe43e357ac3d5c9d95511bb7246ffaec8a  19-bedroom-alpha-isolated.jpg
+
+=== Walkthrough complete ===

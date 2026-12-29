@@ -1,0 +1,6 @@
+.venv/
+.uv-cache/
+.evidence/
+__pycache__/
+*.pyc
+.pytest_cache/

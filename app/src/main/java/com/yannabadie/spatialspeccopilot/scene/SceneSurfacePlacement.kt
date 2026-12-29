@@ -26,12 +26,13 @@ import com.yannabadie.spatialspeccopilot.model.GeometryBaseCatalog
 import com.yannabadie.spatialspeccopilot.model.Vec3
 import java.util.Locale
 import java.util.concurrent.CancellationException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.hypot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -67,7 +68,7 @@ enum class SurfacePlacementMode(
     ),
     DEVICE_SPATIAL_SURFACE(
         badgeLabel = "SURFACE · PICO SCENE",
-        shortLabel = "Native Surface"
+        shortLabel = "On the table"
     ),
     REFERENCE_FALLBACK(
         badgeLabel = "SURFACE · REFERENCE ONLY (NOT DETECTED)",
@@ -122,7 +123,9 @@ data class DetectedHorizontalSurface(
     val anchorUuid: String? = null,
     val source: SurfaceSource = SurfaceSource.REFERENCE_FALLBACK,
     val evidence: NativeAnchorEvidence? = null,
-    val contourXZ: List<SurfaceContourPoint> = emptyList()
+    val contourXZ: List<SurfaceContourPoint> = emptyList(),
+    /** Floor of the room, for the arrow that leads to a table too far; 0 is the floor of the headset. */
+    val floorYMeters: Float = 0f
 ) {
     val isDetected: Boolean
         get() = source != SurfaceSource.REFERENCE_FALLBACK && anchorUuid != null
@@ -258,6 +261,9 @@ data class SurfaceDetectionOutcome(
 
 fun interface SpatialSurfaceProvider {
     suspend fun probeAndDetectHorizontalSurface(): SurfaceDetectionOutcome
+
+    /** Stops only the tracking managers named by the presence effect that started them. */
+    fun stopTrackingManagers(names: Collection<String>) {}
 }
 
 object SceneSurfaceCatalog {
@@ -315,6 +321,10 @@ object SceneSurfaceCatalog {
 
     val defaultEmulatorTabletop: DetectedHorizontalSurface
         get() = referenceFallbackTabletop
+
+    /** A distance to the table, to the tenth. Just past the limit it is written 2.6: « 2.5 m > 2.5 m » explains nothing. */
+    fun writtenDistance(meters: Float): String =
+        String.format(Locale.US, "%.1f", if (meters > MAX_TABLE_DISTANCE_M) meters.coerceAtLeast(MAX_TABLE_DISTANCE_M + 0.1f) else meters)
 
     fun clampScale(rawScale: Float): Float =
         rawScale.coerceIn(MIN_ASSEMBLY_SCALE, MAX_ASSEMBLY_SCALE)
@@ -376,9 +386,9 @@ object SceneSurfaceCatalog {
                     .maxByOrNull { it.widthMeters * it.depthMeters }
             }
             if (match != null) {
-                // The mesh gives the real upward tabletop; keep the TABLE semantic location/anchor id.
+                // The mesh gives the real upward tabletop and contour, so keep its own anchor id
+                // and source: the presence watchdog must query the manager that owns that UUID.
                 match.copy(
-                    anchorUuid = anchor.anchorUuid,
                     semanticLabel = "TABLE",
                     isHorizontalUpward = true
                 )
@@ -387,6 +397,10 @@ object SceneSurfaceCatalog {
             }
         }
         val floorAnchors = candidates.filter { it.semanticLabel.equals("FLOOR", ignoreCase = true) }
+        /** With the main floor: the largest one lower than the table. */
+        fun NativePlaneCandidate.withFloor() = toDetectedSurface().copy(
+            floorYMeters = floorAnchors.filter { it.positionY < positionY }.maxByOrNull { it.widthMeters * it.depthMeters }?.positionY ?: 0f
+        )
         val otherAnchors = candidates.filter {
             !it.isTableLabel && !it.isMeshTableTopLabel &&
                 !it.semanticLabel.equals("FLOOR", ignoreCase = true)
@@ -410,7 +424,7 @@ object SceneSurfaceCatalog {
                 .minByOrNull { it.knownViewerDistanceMeters ?: Float.POSITIVE_INFINITY }
             val nearestUsableDistance = nearestUsable?.knownViewerDistanceMeters
             if (nearestUsable != null && nearestUsableDistance != null && nearestUsableDistance > MAX_TABLE_DISTANCE_M) {
-                val farSurface = nearestUsable.toDetectedSurface()
+                val farSurface = nearestUsable.withFloor()
                 return SurfaceTableClassification(
                     accepted = emptyList(),
                     discoveryState = SurfaceDiscoveryState.TABLE_TOO_FAR,
@@ -451,7 +465,7 @@ object SceneSurfaceCatalog {
         if (withinRange.isEmpty()) {
             val nearestCandidate = ranked.first()
             val nearest = nearestCandidate.distanceFromViewerMeters
-            val farSurface = nearestCandidate.toDetectedSurface()
+            val farSurface = nearestCandidate.withFloor()
             return SurfaceTableClassification(
                 accepted = emptyList(),
                 discoveryState = SurfaceDiscoveryState.TABLE_TOO_FAR,
@@ -479,7 +493,7 @@ object SceneSurfaceCatalog {
             }
             if (!duplicate) {
                 deduped += candidate
-                acceptedSurfaces += candidate.toDetectedSurface()
+                acceptedSurfaces += candidate.withFloor()
             }
         }
         return SurfaceTableClassification(
@@ -491,6 +505,35 @@ object SceneSurfaceCatalog {
             nearestTableDistanceMeters = nearestTableDistance,
             rejectedTableDistanceMeters = null,
             farTable = null
+        )
+    }
+
+    /**
+     * Drops anchors removed while transforms were converting and recomputes viewer distances
+     * from the head pose read right before classification.
+     */
+    internal fun refreshObservedCandidates(
+        candidates: List<NativePlaneCandidate>,
+        livePlaneIds: Set<String>,
+        liveMeshIds: Set<String>,
+        viewerX: Float,
+        viewerZ: Float,
+        viewerPoseAvailable: Boolean
+    ): List<NativePlaneCandidate> = candidates.mapNotNull { candidate ->
+        val stillPresent = when (candidate.source) {
+            SurfaceSource.PLANE_ANCHOR -> candidate.anchorUuid in livePlaneIds
+            SurfaceSource.MESH_ANCHOR -> candidate.anchorUuid in liveMeshIds
+            SurfaceSource.REFERENCE_FALLBACK -> true
+        }
+        if (!stillPresent) return@mapNotNull null
+        val distance = hypot(
+            (candidate.positionX - viewerX).toDouble(),
+            (candidate.positionZ - viewerZ).toDouble()
+        ).toFloat()
+        candidate.copy(
+            evidence = candidate.evidence?.copy(distanceFromViewerMeters = distance),
+            viewerDistanceMeters = if (viewerPoseAvailable) distance else null,
+            viewerDistanceKnown = viewerPoseAvailable
         )
     }
 
@@ -553,7 +596,11 @@ data class SurfaceTableClassification(
     val nearestTableDistanceMeters: Float?,
     val rejectedTableDistanceMeters: Float?,
     val farTable: DetectedHorizontalSurface? = null
-)
+) {
+    /** A table that the module can stand on, near or too far. */
+    val tableKnown: Boolean
+        get() = accepted.isNotEmpty() || farTable != null
+}
 
 class SceneSurfacePlacementController(
     private val surfaceProvider: SpatialSurfaceProvider
@@ -596,6 +643,282 @@ class SceneSurfacePlacementController(
     }
 }
 
+enum class AnchorPresenceState { PRESENT, ABSENT, INDETERMINATE }
+
+data class AnchorPresenceResult(
+    val state: AnchorPresenceState,
+    val origin: String,
+    val uuid: String = "",
+    val verified: Boolean = false,
+    val startedTrackingManagers: List<String> = emptyList()
+) {
+    val present: Boolean get() = state == AnchorPresenceState.PRESENT && verified
+    val verificationOk: Boolean get() = present
+}
+
+data class TrackingStopReport(
+    val requested: List<String> = emptyList(),
+    val stopped: List<String> = emptyList(),
+    val failed: List<String> = emptyList()
+)
+
+/**
+ * Ownership registry for tracking managers started by a presence effect. The lock is the
+ * verification lock (probeMutex) so claiming a start and releasing it never race. Ownership is
+ * recorded before any suspension and released inside a NonCancellable block.
+ */
+class AnchorTrackingOwnership(val verificationLock: Mutex = Mutex()) {
+    private val owned = LinkedHashMap<String, LinkedHashSet<String>>()
+
+    /** Must be called while holding [verificationLock], immediately after a successful start. */
+    fun claimStartedLocked(effectKey: String, managerName: String) {
+        owned.getOrPut(effectKey) { linkedSetOf() }.add(managerName)
+    }
+
+    fun ownersOf(effectKey: String): List<String> = owned[effectKey]?.sorted().orEmpty()
+
+    suspend fun release(effectKey: String, stop: (String) -> Unit): TrackingStopReport =
+        withContext(NonCancellable) {
+            verificationLock.withLock {
+                val requested = owned.remove(effectKey)?.sorted().orEmpty()
+                val stopped = mutableListOf<String>()
+                val failed = mutableListOf<String>()
+                for (name in requested) {
+                    val outcome = runCatching { stop(name) }
+                    if (outcome.isSuccess) stopped += name else failed += name
+                }
+                TrackingStopReport(requested = requested, stopped = stopped, failed = failed)
+            }
+        }
+}
+
+interface AnchorTrackingBackend {
+    fun isRunning(managerName: String): Boolean
+    fun start(managerName: String)
+    suspend fun loadAnchorIds(managerName: String): List<String>
+    fun stop(managerName: String)
+    fun subscribeAnchorUpdates(
+        managerName: String,
+        uuid: String,
+        found: AtomicBoolean,
+        removed: AtomicBoolean
+    ): (() -> Unit)?
+}
+
+suspend fun verifyAnchorPresenceCore(
+    backend: AnchorTrackingBackend,
+    ownership: AnchorTrackingOwnership,
+    effectKey: String,
+    anchorUuid: String,
+    source: SurfaceSource,
+    permissionGranted: () -> Boolean,
+    clockMs: () -> Long
+): AnchorPresenceResult = withContext(Dispatchers.IO) {
+    ownership.verificationLock.withLock {
+        val uuid = anchorUuid.trim()
+        if (uuid.isEmpty()) {
+            return@withLock AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "empty-uuid", uuid)
+        }
+        var startedManagers: List<String> = emptyList()
+        fun result(
+            state: AnchorPresenceState,
+            origin: String,
+            verified: Boolean = false
+        ) = AnchorPresenceResult(
+            state = state,
+            origin = origin,
+            uuid = uuid,
+            verified = verified,
+            startedTrackingManagers = startedManagers
+        )
+        val permission = runCatching { permissionGranted() }
+        if (permission.isFailure) {
+            return@withLock result(AnchorPresenceState.INDETERMINATE, "exception")
+        }
+        if (permission.getOrDefault(false) != true) {
+            return@withLock result(AnchorPresenceState.ABSENT, "permission-denied")
+        }
+        val wantMesh = source == SurfaceSource.MESH_ANCHOR
+        val managerName = if (wantMesh) "mesh" else "plane"
+        val found = AtomicBoolean(false)
+        val removed = AtomicBoolean(false)
+        val cancelSubscription = runCatching {
+            backend.subscribeAnchorUpdates(managerName, uuid, found, removed)
+        }.getOrNull()
+        try {
+            val runningResult = runCatching { backend.isRunning(managerName) }
+            if (runningResult.isFailure) {
+                return@withLock result(AnchorPresenceState.INDETERMINATE, "exception")
+            }
+            if (!runningResult.getOrDefault(false)) {
+                val started = runCatching { backend.start(managerName) }
+                if (started.isSuccess) {
+                    // Ownership is recorded under the verification lock before any suspension.
+                    ownership.claimStartedLocked(effectKey, managerName)
+                    startedManagers = listOf(managerName)
+                }
+            }
+            val startedAt = clockMs()
+            val deadline = startedAt + 8_000L
+            var missingSince = 0L
+            var managerReadyOnce = false
+            var lastLoaded: List<String>? = null
+            while (clockMs() < deadline) {
+                if (removed.get()) {
+                    return@withLock result(AnchorPresenceState.ABSENT, "anchor-removed")
+                }
+                if (found.get()) {
+                    return@withLock result(AnchorPresenceState.PRESENT, "tracking-update", verified = true)
+                }
+                val stateResult = runCatching { backend.isRunning(managerName) }
+                if (stateResult.isFailure) {
+                    return@withLock result(AnchorPresenceState.INDETERMINATE, "exception")
+                }
+                val managerReady = stateResult.getOrDefault(false)
+                if (managerReady) {
+                    managerReadyOnce = true
+                    val loadResult: Result<List<String>> = runCatching { backend.loadAnchorIds(managerName) }
+                    if (loadResult.isFailure) {
+                        return@withLock result(AnchorPresenceState.INDETERMINATE, "exception")
+                    }
+                    val ids = loadResult.getOrDefault(emptyList())
+                    lastLoaded = ids
+                    val elapsed = clockMs() - startedAt
+                    val evaluated = AnchorPresenceEvaluator.evaluate(
+                        uuid = uuid,
+                        wantMesh = wantMesh,
+                        permissionGranted = true,
+                        managerReady = true,
+                        removed = removed.get(),
+                        loadedIds = ids,
+                        elapsedMs = elapsed
+                    )
+                    if (evaluated.state == AnchorPresenceState.PRESENT) {
+                        return@withLock result(evaluated.state, evaluated.origin, evaluated.verified)
+                    }
+                    if (evaluated.state == AnchorPresenceState.ABSENT && ids.isNotEmpty()) {
+                        val now = clockMs()
+                        if (missingSince == 0L) missingSince = now
+                        if (now - missingSince >= 600L) {
+                            return@withLock result(AnchorPresenceState.ABSENT, "missing-from-nonempty-loader")
+                        }
+                    }
+                }
+                delay(80L)
+            }
+            val elapsed = clockMs() - startedAt
+            val evaluated = AnchorPresenceEvaluator.evaluate(
+                uuid = uuid,
+                wantMesh = wantMesh,
+                permissionGranted = true,
+                managerReady = managerReadyOnce,
+                removed = removed.get(),
+                loadedIds = lastLoaded,
+                elapsedMs = elapsed,
+                foundByUpdate = found.get()
+            )
+            result(evaluated.state, evaluated.origin, evaluated.verified)
+        } catch (err: Throwable) {
+            if (err is CancellationException) throw err
+            result(AnchorPresenceState.INDETERMINATE, "exception")
+        } finally {
+            runCatching { cancelSubscription?.invoke() }
+        }
+    }
+}
+
+/**
+ * Watchdog loop. Any cancellation (including while verifyAnchorPresenceCore is suspended
+ * on Dispatchers.IO) runs the finally block, which releases owned managers under the
+ * verification lock inside a NonCancellable context and reports only managers whose stop succeeded.
+ */
+suspend fun runAnchorPresenceWatch(
+    effectKey: String,
+    ownership: AnchorTrackingOwnership,
+    stop: (String) -> Unit,
+    verify: suspend () -> AnchorPresenceResult,
+    cadenceMs: Long,
+    clockMs: () -> Long,
+    onPresence: (AnchorPresenceResult) -> Unit,
+    onHold: (AnchorPresenceResult) -> Unit,
+    onAbsent: () -> Unit,
+    onStopped: (TrackingStopReport) -> Unit
+) {
+    try {
+        var nextPresenceCheckAt = clockMs() + cadenceMs
+        while (currentCoroutineContext().isActive) {
+            val waitMs = nextPresenceCheckAt - clockMs()
+            if (waitMs > 0L) delay(waitMs)
+            val checkStartedAt = clockMs()
+            nextPresenceCheckAt = checkStartedAt + cadenceMs
+            val verification = runCatching { verify() }
+            val presence = verification.getOrNull()
+                ?: AnchorPresenceResult(
+                    AnchorPresenceState.INDETERMINATE,
+                    "exception",
+                    ""
+                )
+            onPresence(presence)
+            if (presence.state == AnchorPresenceState.INDETERMINATE) {
+                onHold(presence)
+            } else if (presence.state == AnchorPresenceState.ABSENT) {
+                onAbsent()
+                break
+            }
+        }
+    } finally {
+        val report = ownership.release(effectKey, stop)
+        onStopped(report)
+    }
+}
+
+object AnchorPresenceEvaluator {
+    fun evaluate(
+        uuid: String,
+        wantMesh: Boolean,
+        permissionGranted: Boolean,
+        managerReady: Boolean,
+        removed: Boolean,
+        loadedIds: List<String>?,
+        elapsedMs: Long,
+        foundByUpdate: Boolean = false,
+        error: String? = null
+    ): AnchorPresenceResult {
+        val clean = uuid.trim()
+        if (clean.isEmpty()) {
+            return AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "empty-uuid", clean)
+        }
+        if (error != null) {
+            return AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "exception", clean)
+        }
+        if (!permissionGranted) {
+            return AnchorPresenceResult(AnchorPresenceState.ABSENT, "permission-denied", clean)
+        }
+        if (removed) {
+            return AnchorPresenceResult(AnchorPresenceState.ABSENT, "anchor-removed", clean)
+        }
+        if (foundByUpdate) {
+            return AnchorPresenceResult(AnchorPresenceState.PRESENT, "tracking-update", clean, verified = true)
+        }
+        if (!managerReady) {
+            return AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "manager-not-ready", clean)
+        }
+        if (loadedIds == null) {
+            return AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "loader-unavailable", clean)
+        }
+        if (loadedIds.any { it == clean }) {
+            return AnchorPresenceResult(AnchorPresenceState.PRESENT, "loaded-anchor", clean, verified = true)
+        }
+        if (loadedIds.isEmpty()) {
+            return AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "empty-loader", clean)
+        }
+        if (elapsedMs >= 600L) {
+            return AnchorPresenceResult(AnchorPresenceState.ABSENT, "missing-from-nonempty-loader", clean)
+        }
+        return AnchorPresenceResult(AnchorPresenceState.INDETERMINATE, "awaiting-removal-debounce", clean)
+    }
+}
+
 class PicoSdkSpatialSurfaceProvider(
     private val context: Context,
     private val stageRootProvider: (() -> Entity?)? = null,
@@ -604,6 +927,9 @@ class PicoSdkSpatialSurfaceProvider(
     var probeConfig: SurfaceProbeConfig = SurfaceProbeConfig.BOTH
     var calmWindowMs: Long = 1_500L
     var maxWaitMs: Long = 15_000L
+
+    /** How long a search waits for a first mesh, when it reads the meshes and already knows a table. */
+    var meshPatienceMs: Long = 10_000L
     private val probeMutex = Mutex()
 
     override suspend fun probeAndDetectHorizontalSurface(): SurfaceDetectionOutcome =
@@ -673,6 +999,8 @@ class PicoSdkSpatialSurfaceProvider(
             var observedPlanes = 0
             var observedMeshes = 0
             var observedMs = 0L
+            var firstPlaneMs: Long? = null
+            var firstMeshMs: Long? = null
             var candidates = emptyList<NativePlaneCandidate>()
             var evidenceCollected = emptyList<NativeAnchorEvidence>()
             var probeError: String? = null
@@ -686,6 +1014,8 @@ class PicoSdkSpatialSurfaceProvider(
                 result.onSuccess { collection ->
                     observedPlanes = collection.planeAnchorsObserved
                     observedMeshes = collection.meshAnchorsObserved
+                    firstPlaneMs = collection.firstPlaneMs
+                    firstMeshMs = collection.firstMeshMs
                     planeStateAfter = collection.planeStateAfter
                     meshStateAfter = collection.meshStateAfter
                     candidates = collection.candidates
@@ -699,11 +1029,25 @@ class PicoSdkSpatialSurfaceProvider(
                 }
             }
 
+            // Re-check permission after the wait so a revocation mid-search cannot publish stale tables.
+            val hasSpatialPermissionNow = hasSpatialPermission && runCatching {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    SceneSurfaceCatalog.PERMISSION_SPATIAL_DATA
+                ) == PackageManager.PERMISSION_GRANTED
+            }.getOrDefault(false)
+            if (!hasSpatialPermissionNow) {
+                observedPlanes = 0
+                observedMeshes = 0
+                candidates = emptyList()
+                evidenceCollected = emptyList()
+            }
+
             val classification = SceneSurfaceCatalog.classifyTables(candidates)
             val bestNative = classification.accepted.firstOrNull()
             val discoveryState = when {
                 !isSpatialPlatform -> SurfaceDiscoveryState.UNSUPPORTED
-                !hasSpatialPermission -> SurfaceDiscoveryState.PERMISSION_REQUIRED
+                !hasSpatialPermissionNow -> SurfaceDiscoveryState.PERMISSION_REQUIRED
                 probeError != null && candidates.isEmpty() -> SurfaceDiscoveryState.ERROR
                 else -> classification.discoveryState
             }
@@ -711,7 +1055,7 @@ class PicoSdkSpatialSurfaceProvider(
                 buildFallbackReason(
                     discoveryState = discoveryState,
                     isSpatialPlatform = isSpatialPlatform,
-                    hasSpatialPermission = hasSpatialPermission,
+                    hasSpatialPermission = hasSpatialPermissionNow,
                     observedPlanes = observedPlanes,
                     observedMeshes = observedMeshes,
                     classification = classification,
@@ -722,7 +1066,7 @@ class PicoSdkSpatialSurfaceProvider(
             val capabilities = SceneRuntimeCapabilities(
                 isSpatialPlatform = isSpatialPlatform,
                 isSpatialEmulator = isSpatialEmulator,
-                hasSpatialDataPermission = hasSpatialPermission,
+                hasSpatialDataPermission = hasSpatialPermissionNow,
                 planeTrackingState = planeStateAfter,
                 meshTrackingState = meshStateAfter,
                 eyeTrackingSupport = eyeSupport,
@@ -745,9 +1089,10 @@ class PicoSdkSpatialSurfaceProvider(
             Log.i(
                 TAG_SURFACE,
                 "PROBE config=${config.displayName} platform=$isSpatialPlatform emulator=$isSpatialEmulator " +
-                    "perm=${if (hasSpatialPermission) "GRANTED" else "DENIED"} " +
+                    "perm=${if (hasSpatialPermissionNow) "GRANTED" else "DENIED"} " +
                     "planeState=$planeStateAfter meshState=$meshStateAfter observedMs=$totalObservedMs " +
                     "calmMs=$calmMs maxWaitMs=$maxWait planes=$observedPlanes meshes=$observedMeshes " +
+                    "firstPlaneMs=${firstPlaneMs ?: "none"} firstMeshMs=${firstMeshMs ?: "none"} " +
                     "tables=${classification.tableAnchors} floors=${classification.floorAnchors} " +
                     "other=${classification.otherAnchors} tableCandidates=${classification.accepted.size} " +
                     "nearestTable=${classification.nearestTableDistanceMeters?.let { fmt3(it) } ?: "n/a"} m " +
@@ -804,93 +1149,101 @@ class PicoSdkSpatialSurfaceProvider(
      * tracking is RUNNING and the anchored UUID is no longer present (scene switch / anchor
      * removal). Tracking errors return true to avoid false "table lost" events.
      */
-    suspend fun verifyAnchorPresent(anchorUuid: String, source: SurfaceSource): Boolean =
-        withContext(Dispatchers.IO) {
-            probeMutex.withLock {
-                val uuid = anchorUuid.trim()
-                if (uuid.isEmpty()) return@withLock true
-                val hasPermission = runCatching {
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        SceneSurfaceCatalog.PERMISSION_SPATIAL_DATA
-                    ) == PackageManager.PERMISSION_GRANTED
-                }.getOrDefault(true)
-                if (!hasPermission) return@withLock false
-                val wantMesh = source == SurfaceSource.MESH_ANCHOR
-                val found = AtomicBoolean(false)
-                val removed = AtomicBoolean(false)
-                val meshSub = if (wantMesh) runCatching {
+    val trackingOwnership = AnchorTrackingOwnership(probeMutex)
+
+    private val presenceBackend = object : AnchorTrackingBackend {
+        override fun isRunning(managerName: String): Boolean =
+            if (managerName == "mesh") MeshTrackingManager.state.name == "RUNNING"
+            else PlaneTrackingManager.state.name == "RUNNING"
+
+        override fun start(managerName: String) {
+            if (managerName == "mesh") MeshTrackingManager.start() else PlaneTrackingManager.start()
+        }
+
+        override suspend fun loadAnchorIds(managerName: String): List<String> =
+            if (managerName == "mesh") {
+                MeshTrackingManager.loadAllAnchors().map { it.anchorUUID.toString() }
+            } else {
+                PlaneTrackingManager.loadAllAnchors().map { it.anchorUUID.toString() }
+            }
+
+        override fun stop(managerName: String) {
+            if (managerName == "mesh") MeshTrackingManager.stop() else PlaneTrackingManager.stop()
+        }
+
+        override fun subscribeAnchorUpdates(
+            managerName: String,
+            uuid: String,
+            found: AtomicBoolean,
+            removed: AtomicBoolean
+        ): (() -> Unit)? {
+            return if (managerName == "mesh") {
+                val sub = runCatching {
                     MeshTrackingManager.subscribeAnchorUpdate { update: AnchorUpdate<MeshAnchor> ->
                         if (update.anchor.anchorUUID.toString() == uuid) {
-                            if (update.event == AnchorUpdate.Event.REMOVED) {
-                                removed.set(true)
-                            } else {
-                                found.set(true)
-                            }
+                            if (update.event == AnchorUpdate.Event.REMOVED) removed.set(true) else found.set(true)
                         }
                     }
-                }.getOrNull() else null
-                val planeSub = if (!wantMesh) runCatching {
+                }.getOrNull()
+                val cleanup: () -> Unit = {
+                    sub?.let { runCatching { it.cancel() } }
+                    Unit
+                }
+                cleanup
+            } else {
+                val sub = runCatching {
                     PlaneTrackingManager.subscribeAnchorUpdate { update: AnchorUpdate<PlaneAnchor> ->
                         if (update.anchor.anchorUUID.toString() == uuid) {
-                            if (update.event == AnchorUpdate.Event.REMOVED) {
-                                removed.set(true)
-                            } else {
-                                found.set(true)
-                            }
+                            if (update.event == AnchorUpdate.Event.REMOVED) removed.set(true) else found.set(true)
                         }
                     }
-                }.getOrNull() else null
-                var meshStarted = false
-                var planeStarted = false
-                try {
-                    // Start both managers as the probe does: the emulator populates anchors only when
-                    // the tracking service is fully up (one manager alone can return RUNNING + empty).
-                    runCatching { MeshTrackingManager.start() }.onSuccess { meshStarted = true }
-                    runCatching { PlaneTrackingManager.start() }.onSuccess { planeStarted = true }
-                    val deadline = SystemClock.elapsedRealtime() + 3_000L
-                    var missingSince = 0L
-                    while (SystemClock.elapsedRealtime() < deadline) {
-                        if (removed.get()) return@withLock false
-                        if (found.get()) return@withLock true
-                        val sourceState = runCatching {
-                            if (wantMesh) MeshTrackingManager.state.name else PlaneTrackingManager.state.name
-                        }.getOrDefault("")
-                        if (sourceState == "RUNNING") {
-                            val matched = if (wantMesh) {
-                                runCatching { MeshTrackingManager.loadAllAnchors() }.getOrNull().orEmpty()
-                                    .any { it.anchorUUID.toString() == uuid }
-                            } else {
-                                runCatching { PlaneTrackingManager.loadAllAnchors() }.getOrNull().orEmpty()
-                                    .any { it.anchorUUID.toString() == uuid }
-                            }
-                            if (matched) return@withLock true
-                            val hasAny = if (wantMesh) {
-                                runCatching { MeshTrackingManager.loadAllAnchors() }.getOrNull().orEmpty().isNotEmpty()
-                            } else {
-                                runCatching { PlaneTrackingManager.loadAllAnchors() }.getOrNull().orEmpty().isNotEmpty()
-                            }
-                            if (hasAny) {
-                                val now = SystemClock.elapsedRealtime()
-                                if (missingSince == 0L) missingSince = now
-                                if (now - missingSince >= 600L) return@withLock false
-                            }
-                        }
-                        delay(80L)
-                    }
-                    // Missing evidence (empty loader / manager not ready) is never a false "lost".
-                    true
-                } catch (err: Throwable) {
-                    if (err is CancellationException) throw err
-                    true
-                } finally {
-                    runCatching { meshSub?.cancel() }
-                    runCatching { planeSub?.cancel() }
-                    if (meshStarted) runCatching { MeshTrackingManager.stop() }
-                    if (planeStarted) runCatching { PlaneTrackingManager.stop() }
+                }.getOrNull()
+                val cleanup: () -> Unit = {
+                    sub?.let { runCatching { it.cancel() } }
+                    Unit
                 }
+                cleanup
             }
         }
+    }
+
+    suspend fun verifyAnchorPresence(
+        anchorUuid: String,
+        source: SurfaceSource,
+        effectKey: String = "source=${source.name}|anchor=${anchorUuid.trim()}"
+    ): AnchorPresenceResult = verifyAnchorPresenceCore(
+        backend = presenceBackend,
+        ownership = trackingOwnership,
+        effectKey = effectKey,
+        anchorUuid = anchorUuid,
+        source = source,
+        permissionGranted = {
+            ContextCompat.checkSelfPermission(
+                context,
+                SceneSurfaceCatalog.PERMISSION_SPATIAL_DATA
+            ) == PackageManager.PERMISSION_GRANTED
+        },
+        clockMs = { SystemClock.elapsedRealtime() }
+    )
+
+    suspend fun releaseAnchorTracking(effectKey: String): TrackingStopReport =
+        trackingOwnership.release(effectKey) { name -> stopTrackingManager(name) }
+
+    fun stopTrackingManager(name: String) {
+        when (name) {
+            "mesh" -> MeshTrackingManager.stop()
+            "plane" -> PlaneTrackingManager.stop()
+            else -> error("unknown tracking manager: $name")
+        }
+    }
+
+    override fun stopTrackingManagers(names: Collection<String>) {
+        if ("mesh" in names) runCatching { MeshTrackingManager.stop() }
+        if ("plane" in names) runCatching { PlaneTrackingManager.stop() }
+    }
+
+    suspend fun verifyAnchorPresent(anchorUuid: String, source: SurfaceSource): Boolean =
+        verifyAnchorPresence(anchorUuid, source).present
 
     private fun buildFallbackReason(
         discoveryState: SurfaceDiscoveryState,
@@ -903,7 +1256,7 @@ class PicoSdkSpatialSurfaceProvider(
     ): String = when (discoveryState) {
         SurfaceDiscoveryState.TABLE_TOO_FAR -> String.format(
             Locale.US,
-            "TABLE_TOO_FAR: nearest TABLE anchor %.2f m exceeds %.2f m limit; object not moved, reference tabletop kept",
+            "TABLE_TOO_FAR: nearest TABLE anchor %.2f m exceeds %.2f m limit",
             classification.rejectedTableDistanceMeters ?: classification.nearestTableDistanceMeters ?: 0f,
             SceneSurfaceCatalog.MAX_TABLE_DISTANCE_M
         )
@@ -937,7 +1290,9 @@ class PicoSdkSpatialSurfaceProvider(
         val candidates: List<NativePlaneCandidate>,
         val evidence: List<NativeAnchorEvidence>,
         val planeStateAfter: String,
-        val meshStateAfter: String
+        val meshStateAfter: String,
+        val firstPlaneMs: Long?,
+        val firstMeshMs: Long?
     )
 
     private suspend fun collectAnchors(
@@ -946,89 +1301,47 @@ class PicoSdkSpatialSurfaceProvider(
         calmMs: Long,
         maxWaitMs: Long
     ): ProbeCollection {
-        val viewerX = viewerPoseTracker?.contentXMeters ?: 0f
-        val viewerZ = viewerPoseTracker?.contentZMeters ?: 0f
-        val viewerPoseAvailable = viewerPoseTracker?.poseAvailable == true
         val wantPlanes = config == SurfaceProbeConfig.PLANES_ONLY || config == SurfaceProbeConfig.BOTH
         val wantMeshes = config == SurfaceProbeConfig.MESH_ONLY || config == SurfaceProbeConfig.BOTH
-        val observedPlanes = ConcurrentHashMap<String, PlaneAnchor>()
-        val observedMeshes = ConcurrentHashMap<String, MeshAnchor>()
-        val lastChangeMs = AtomicLong(0L)
-
-        fun markChange() {
-            lastChangeMs.set(SystemClock.elapsedRealtime())
+        val observedPlanes = ObservedSurfaces<PlaneAnchor>({ SystemClock.elapsedRealtime() }) { anchor ->
+            surfaceReading(anchor.transform, anchor.vertices, anchor.semantics == SemanticLabelType.TABLE)
+        }
+        val observedMeshes = ObservedSurfaces<MeshAnchor>({ SystemClock.elapsedRealtime() }) { anchor ->
+            surfaceReading(anchor.transform, anchor.vertices, anchor.semantics.any { it == SemanticLabelType.TABLE })
         }
 
         val planeSub = if (wantPlanes) runCatching {
             PlaneTrackingManager.subscribeAnchorUpdate { update: AnchorUpdate<PlaneAnchor> ->
-                if (update.event == AnchorUpdate.Event.ADDED ||
-                    update.event == AnchorUpdate.Event.UPDATED ||
-                    update.event == AnchorUpdate.Event.LOADED
-                ) {
-                    observedPlanes[update.anchor.anchorUUID.toString()] = update.anchor
-                    markChange()
+                val id = update.anchor.anchorUUID.toString()
+                when (update.event) {
+                    AnchorUpdate.Event.ADDED, AnchorUpdate.Event.UPDATED, AnchorUpdate.Event.LOADED ->
+                        observedPlanes.received(id, update.anchor)
+                    AnchorUpdate.Event.REMOVED -> observedPlanes.removed(id)
+                    else -> Unit
                 }
             }
         }.getOrNull() else null
         val meshSub = if (wantMeshes) runCatching {
             MeshTrackingManager.subscribeAnchorUpdate { update: AnchorUpdate<MeshAnchor> ->
-                if (update.event == AnchorUpdate.Event.ADDED ||
-                    update.event == AnchorUpdate.Event.UPDATED ||
-                    update.event == AnchorUpdate.Event.LOADED
-                ) {
-                    observedMeshes[update.anchor.anchorUUID.toString()] = update.anchor
-                    markChange()
+                val id = update.anchor.anchorUUID.toString()
+                when (update.event) {
+                    AnchorUpdate.Event.ADDED, AnchorUpdate.Event.UPDATED, AnchorUpdate.Event.LOADED ->
+                        observedMeshes.received(id, update.anchor)
+                    AnchorUpdate.Event.REMOVED -> observedMeshes.removed(id)
+                    else -> Unit
                 }
             }
         }.getOrNull() else null
 
         var meshStarted = false
         var planeStarted = false
-        try {
-            // Mesh is started before PlaneTrackingManager (mesh carries per-vertex semantic labels).
-            if (wantMeshes) {
-                runCatching { MeshTrackingManager.start() }.onSuccess { meshStarted = true }
-            }
-            if (wantPlanes) {
-                runCatching { PlaneTrackingManager.start() }.onSuccess { planeStarted = true }
-            }
-            val deadline = SystemClock.elapsedRealtime() + maxWaitMs
-            var lastBulkLoadMs = 0L
-            while (SystemClock.elapsedRealtime() < deadline) {
-                val now = SystemClock.elapsedRealtime()
-                // loadAllAnchors() is only meaningful once the manager state is RUNNING.
-                if (now - lastBulkLoadMs >= 350L) {
-                    lastBulkLoadMs = now
-                    if (meshStarted && runCatching { MeshTrackingManager.state.name }.getOrDefault("") == "RUNNING") {
-                        val loaded = runCatching { MeshTrackingManager.loadAllAnchors() }.getOrNull().orEmpty()
-                        var changed = false
-                        loaded.forEach { anchor ->
-                            val key = anchor.anchorUUID.toString()
-                            if (observedMeshes.put(key, anchor) == null) changed = true
-                        }
-                        if (changed) markChange()
-                    }
-                    if (planeStarted && runCatching { PlaneTrackingManager.state.name }.getOrDefault("") == "RUNNING") {
-                        val loaded = runCatching { PlaneTrackingManager.loadAllAnchors() }.getOrNull().orEmpty()
-                        var changed = false
-                        loaded.forEach { anchor ->
-                            val key = anchor.anchorUUID.toString()
-                            if (observedPlanes.put(key, anchor) == null) changed = true
-                        }
-                        if (changed) markChange()
-                    }
-                }
-                val tableSeen = observedMeshes.values.any { anchor ->
-                    anchor.semantics.any { it == SemanticLabelType.TABLE }
-                } || observedPlanes.values.any { anchor ->
-                    anchor.semantics == SemanticLabelType.TABLE
-                }
-                val lastChange = lastChangeMs.get()
-                if (tableSeen && lastChange > 0L && now - lastChange >= calmMs) {
-                    break
-                }
-                delay(50L)
-            }
+        val startedMs = SystemClock.elapsedRealtime()
+
+        /** The surfaces known now, as candidates for a table. */
+        suspend fun readAnchors(): ProbeCollection {
+            val viewerX = viewerPoseTracker?.contentXMeters ?: 0f
+            val viewerZ = viewerPoseTracker?.contentZMeters ?: 0f
+            val viewerPoseAvailable = viewerPoseTracker?.poseAvailable == true
             val planeStateAfter = runCatching { PlaneTrackingManager.state.name }.getOrDefault("UNKNOWN")
             val meshStateAfter = runCatching { MeshTrackingManager.state.name }.getOrDefault("UNKNOWN")
             val candidates = mutableListOf<NativePlaneCandidate>()
@@ -1322,14 +1635,75 @@ class PicoSdkSpatialSurfaceProvider(
                     )
                 }
             }
-            return ProbeCollection(
-                planeAnchorsObserved = observedPlanes.size,
-                meshAnchorsObserved = observedMeshes.size,
+            // Re-read head pose and live anchor IDs after transform conversions finish so ranking matches now.
+            val currentViewerX = viewerPoseTracker?.contentXMeters ?: 0f
+            val currentViewerZ = viewerPoseTracker?.contentZMeters ?: 0f
+            val currentPoseAvailable = viewerPoseTracker?.poseAvailable == true
+            val livePlaneIds = observedPlanes.ids
+            val liveMeshIds = observedMeshes.ids
+            val currentCandidates = SceneSurfaceCatalog.refreshObservedCandidates(
                 candidates = candidates,
-                evidence = evidence,
-                planeStateAfter = planeStateAfter,
-                meshStateAfter = meshStateAfter
+                livePlaneIds = livePlaneIds,
+                liveMeshIds = liveMeshIds,
+                viewerX = currentViewerX,
+                viewerZ = currentViewerZ,
+                viewerPoseAvailable = currentPoseAvailable
             )
+            val currentEvidence = evidence.mapNotNull { ev ->
+                val stillPresent = when (ev.source) {
+                    SurfaceSource.PLANE_ANCHOR -> ev.anchorUuid in livePlaneIds
+                    SurfaceSource.MESH_ANCHOR -> ev.anchorUuid in liveMeshIds
+                    SurfaceSource.REFERENCE_FALLBACK -> true
+                }
+                if (!stillPresent) return@mapNotNull null
+                currentCandidates.firstOrNull {
+                    it.source == ev.source && it.anchorUuid == ev.anchorUuid && it.heightMethod == ev.heightMethod
+                }?.evidence ?: ev
+            }
+            return ProbeCollection(
+                planeAnchorsObserved = livePlaneIds.size,
+                meshAnchorsObserved = liveMeshIds.size,
+                candidates = currentCandidates,
+                evidence = currentEvidence,
+                planeStateAfter = planeStateAfter,
+                meshStateAfter = meshStateAfter,
+                firstPlaneMs = observedPlanes.firstSeenMs.takeIf { it > 0L }?.minus(startedMs),
+                firstMeshMs = observedMeshes.firstSeenMs.takeIf { it > 0L }?.minus(startedMs)
+            )
+        }
+
+        try {
+            // Mesh is started before PlaneTrackingManager (mesh carries per-vertex semantic labels).
+            if (wantMeshes) {
+                runCatching { MeshTrackingManager.start() }.onSuccess { meshStarted = true }
+            }
+            if (wantPlanes) {
+                runCatching { PlaneTrackingManager.start() }.onSuccess { planeStarted = true }
+            }
+            val calm = SearchCalm(startedMs, calmMs, meshPatienceMs)
+            val deadline = startedMs + maxWaitMs
+            var lastBulkLoadMs = 0L
+            var known: ProbeCollection? = null
+            while (known == null && SystemClock.elapsedRealtime() < deadline) {
+                val now = SystemClock.elapsedRealtime()
+                // loadAllAnchors() is only meaningful once the manager state is RUNNING.
+                if (now - lastBulkLoadMs >= 350L) {
+                    lastBulkLoadMs = now
+                    if (meshStarted && runCatching { MeshTrackingManager.state.name }.getOrDefault("") == "RUNNING") {
+                        runCatching { MeshTrackingManager.loadAllAnchors() }.getOrNull().orEmpty()
+                            .forEach { anchor -> observedMeshes.listed(anchor.anchorUUID.toString(), anchor) }
+                    }
+                    if (planeStarted && runCatching { PlaneTrackingManager.state.name }.getOrDefault("") == "RUNNING") {
+                        runCatching { PlaneTrackingManager.loadAllAnchors() }.getOrNull().orEmpty()
+                            .forEach { anchor -> observedPlanes.listed(anchor.anchorUUID.toString(), anchor) }
+                    }
+                }
+                if (calm.reached(now, observedPlanes, observedMeshes.takeIf { meshStarted })) {
+                    known = readAnchors().takeIf { SceneSurfaceCatalog.classifyTables(it.candidates).tableKnown }
+                }
+                if (known == null) delay(50L)
+            }
+            return known ?: readAnchors()
         } finally {
             runCatching { planeSub?.cancel() }
             runCatching { meshSub?.cancel() }
@@ -1349,6 +1723,31 @@ class PicoSdkSpatialSurfaceProvider(
         return withContext(Dispatchers.Main.immediate) {
             runCatching { stageRoot.convertTransformFrom(transform, null) }.getOrDefault(transform)
         }
+    }
+
+    /** Place and size of a surface, from its own vertices: `boundingBoxSize` holds half of the size on the emulator. */
+    private fun surfaceReading(transform: Transform, vertices: List<Vector3>, isTable: Boolean): SurfaceReading {
+        val at = transform.position
+        val scale = transform.scale
+        val low = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE)
+        val high = floatArrayOf(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+        vertices.forEach { v ->
+            low[0] = minOf(low[0], v.x); low[1] = minOf(low[1], v.y); low[2] = minOf(low[2], v.z)
+            high[0] = maxOf(high[0], v.x); high[1] = maxOf(high[1], v.y); high[2] = maxOf(high[2], v.z)
+        }
+        if (vertices.isEmpty()) return SurfaceReading(Vec3(at.x, at.y, at.z), Vec3(0f, 0f, 0f), isTable)
+        val middle = transform.quaternion.rotateVector(
+            Vector3(
+                (low[0] + high[0]) * 0.5f * scale.x,
+                (low[1] + high[1]) * 0.5f * scale.y,
+                (low[2] + high[2]) * 0.5f * scale.z
+            )
+        )
+        return SurfaceReading(
+            position = Vec3(at.x + middle.x, at.y + middle.y, at.z + middle.z),
+            size = Vec3((high[0] - low[0]) * scale.x, (high[1] - low[1]) * scale.y, (high[2] - low[2]) * scale.z),
+            isTable = isTable
+        )
     }
 
     private fun transformVerticesToStage(

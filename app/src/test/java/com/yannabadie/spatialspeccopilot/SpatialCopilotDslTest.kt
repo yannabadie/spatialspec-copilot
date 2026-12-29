@@ -170,7 +170,7 @@ class SpatialCopilotDslTest {
         assertTrue(state.showMeasurementPins)
         assertEquals(45, state.explodePercent)
         assertEquals(1, state.intentLog.size)
-        assertEquals("INT-AUDIT-01", state.intentLog.first().intentId)
+        assertEquals("typed, a view: only the button runs the scenario from Rev A", "INT-FREE-NL", state.intentLog.first().intentId)
         assertEquals(2, state.intentLog.first().resultingAdvisories)
 
         // 2. Isolate Critical Gaps (NL query)
@@ -186,7 +186,7 @@ class SpatialCopilotDslTest {
         assertEquals(-28.0f, state.turntableYawDeg, 0.01f)
         assertEquals(PartId.AVIONICS_BAY, state.selectedPartId)
         assertEquals(2, state.intentLog.size)
-        assertEquals("INT-ISO-02", state.intentLog.first().intentId)
+        assertEquals("INT-FREE-NL", state.intentLog.first().intentId)
 
         // 3. Thermal / Avionics Cross-Section Cut (FR/EN NL query)
         val r3 = copilot.evaluate(
@@ -201,7 +201,7 @@ class SpatialCopilotDslTest {
         assertEquals(SectionAxis.X_LATERAL, state.sectionAxis)
         assertEquals(50, state.sectionPercent)
         assertEquals(SectionPartState.MASKED, state.sectionSliceFor(PartId.THERMAL_RADIATOR).state)
-        assertEquals("INT-SEC-03", state.intentLog.first().intentId)
+        assertEquals("INT-FREE-NL", state.intentLog.first().intentId)
 
         // 4. Simulate Rev B Mitigation (NL query)
         val r4 = copilot.evaluate(

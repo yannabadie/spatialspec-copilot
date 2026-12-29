@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spatialspec.propose.request/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "design_level", "parts", "rules", "table_mm", "sentence"],
+  "properties": {
+    "schema": {"const": "spatialspec.propose.request/1"},
+    "design_level": {"enum": [1, 2]},
+    "parts": {
+      "type": "array", "minItems": 5, "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "center_mm", "size_mm"],
+        "properties": {
+          "id": {"$ref": "#/$defs/part_id"},
+          "center_mm": {"$ref": "#/$defs/vec3"},
+          "size_mm": {"$ref": "#/$defs/vec3"}
+        }
+      }
+    },
+    "rules": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "part_a", "part_b", "axis", "min_gap_mm"],
+        "properties": {
+          "id": {"enum": ["R1", "R2"]},
+          "part_a": {"$ref": "#/$defs/part_id"},
+          "part_b": {"$ref": "#/$defs/part_id"},
+          "axis": {"enum": ["X", "Y", "Z"]},
+          "min_gap_mm": {"type": "number"}
+        }
+      }
+    },
+    "table_mm": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "depth"],
+          "properties": {
+            "width": {"type": "number", "minimum": 50, "maximum": 10000},
+            "depth": {"type": "number", "minimum": 50, "maximum": 10000}
+          }
+        }
+      ]
+    },
+    "sentence": {"type": "string", "minLength": 1, "maxLength": 200}
+  },
+  "$defs": {
+    "part_id": {"enum": ["BASE_RING", "CORE_MANIFOLD", "AVIONICS_BAY", "THERMAL_RADIATOR", "LIDAR_DOME"]},
+    "vec3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -10000, "maximum": 10000}}
+  }
+}

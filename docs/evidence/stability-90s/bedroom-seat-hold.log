@@ -1,0 +1,26 @@
+--------- beginning of main
+12-19 14:35:53.371 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=tracking-update
+12-19 14:35:53.515 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:35:58.515 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:03.516 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:08.518 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:13.519 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:18.522 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:23.522 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:28.519 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:33.519 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:38.521 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:43.525 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:48.521 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:53.526 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:36:58.537 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:03.522 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:08.522 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:13.525 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:18.528 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:23.521 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:28.527 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:33.521 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:38.524 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:43.525 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor
+12-19 14:37:48.525 10361 10361 I SpatialSpecStage: ANCHOR_PRESENCE surfaceId=SURFACE-01 source=MESH_ANCHOR anchorUuid=ANCHOR-01 present=true verificationOk=true state=PRESENT origin=loaded-anchor

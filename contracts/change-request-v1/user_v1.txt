@@ -1,0 +1,14 @@
+BOXES (centre; full size)
+{boxes}
+
+EXISTING RULES
+{rules}
+
+ALLOWED MOVES FOR THIS REQUEST ({level_title})
+{moves}
+
+TABLE
+{table}
+
+USER SENTENCE
+{sentence_json}

@@ -39,8 +39,8 @@ class LiveClearanceEvaluatorTest {
         assertEquals(14.5f, live.avnCore.measuredGapMm, 0.05f)
         assertEquals(-15.5f, live.avnCore.marginMm, 0.05f)
         assertEquals(5.0f, live.optAvn.measuredGapMm, 0.05f)
-        assertTrue(moved.copilotHeadline.contains("AVN"))
-        assertTrue(moved.copilotAdvisory.contains("margin"))
+        assertEquals("Bay moved by hand · cable gap 14.5 mm · LiDAR gap 5.0 mm", moved.copilotHeadline)
+        assertTrue(moved.copilotAdvisory.contains("margin -15.5 mm"))
 
         val lowered = SpatialSpecReducer.reduce(
             moved,

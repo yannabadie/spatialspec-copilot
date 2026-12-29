@@ -7,6 +7,7 @@ import com.yannabadie.spatialspeccopilot.audio.SpatialCuePlaybackEvent
 import com.yannabadie.spatialspeccopilot.audio.SpatialSoundEngine
 import com.yannabadie.spatialspeccopilot.copilot.OfflineDeterministicCopilotClient
 import com.yannabadie.spatialspeccopilot.copilot.SpatialCopilotRequest
+import com.yannabadie.spatialspeccopilot.model.AvionicsGrabPolicy
 import com.yannabadie.spatialspeccopilot.model.DesignVariant
 import com.yannabadie.spatialspeccopilot.model.PartId
 import com.yannabadie.spatialspeccopilot.model.SectionAxis
@@ -263,6 +264,114 @@ class SpatialAudioControllerTest {
         assertFalse(controller.isAmbientCurrentlyPlaying)
         nowMs += 500L
         assertNull(controller.triggerCue(SpatialAudioCue.PART_TAP, Vec3(0f, 1.4f, -1.4f)))
+    }
+
+    /** Reduces actions one by one and records the cue each of them plays. */
+    private class Session(var state: SpatialSpecState) {
+        val engine = RecordingSoundEngine()
+        var nowMs = 10_000L
+        private val controller = SpatialAudioController(engine = engine, clockMillis = { nowMs })
+
+        fun apply(action: SpatialAction, afterMs: Long = 500L): SpatialAudioCue? {
+            nowMs += afterMs
+            val next = SpatialSpecReducer.reduce(state, action)
+            val event = controller.onActionApplied(state, next, action)
+            state = next
+            return event?.cue
+        }
+
+        fun nudge(millimetres: Int, afterMs: Long = 500L): SpatialAudioCue? =
+            apply(AvionicsGrabPolicy.stepAvionicsX(millimetres), afterMs)
+
+        fun replay(id: String): SpatialAudioCue? = apply(AiTestFixtures.recorded(id).replay(state)!!)
+    }
+
+    @Test
+    fun movingTheAvionicsBayTicksAndRingsOnceWhenAGapStartsToPass() {
+        val session = Session(AiTestFixtures.seatedState())
+        repeat(10) { assertEquals(SpatialAudioCue.HAND_PINCH, session.nudge(-1)) }
+        assertEquals("19.5 + 11 mm clears the 30 mm rule", SpatialAudioCue.REV_PASS, session.nudge(-1))
+        assertEquals("same number of passes", SpatialAudioCue.HAND_PINCH, session.nudge(-1))
+        assertEquals("still passing", SpatialAudioCue.HAND_PINCH, session.nudge(1))
+        assertEquals("one pass fewer", SpatialAudioCue.HAND_PINCH, session.nudge(1))
+        assertEquals("passing again", SpatialAudioCue.REV_PASS, session.nudge(-1))
+
+        val bay = session.state.effectivePivotMeters +
+            session.state.worldOffsetFor(PartId.AVIONICS_BAY) * session.state.assemblyScale
+        assertEquals(bay, session.engine.playedSfx.last().worldPosition)
+    }
+
+    @Test
+    fun tickCooldownNeverSwallowsThePassCue() {
+        val session = Session(AiTestFixtures.seatedState())
+        repeat(9) { session.nudge(-1) }
+        assertEquals(SpatialAudioCue.HAND_PINCH, session.nudge(-1))
+        assertEquals(SpatialAudioCue.REV_PASS, session.nudge(-1, afterMs = 10L))
+        assertNull("the tick itself is still limited", session.nudge(-1, afterMs = 10L))
+    }
+
+    @Test
+    fun onlyARejectedProposalOnDisplayRingsTheAlert() {
+        val session = Session(AiTestFixtures.seatedState())
+        assertNull("verified", session.replay("REC-1"))
+        assertNull("partial", session.replay("REC-2"))
+        val rejected = AiTestFixtures.recorded("REC-3").replay(session.state)!!
+        assertEquals(SpatialAudioCue.REV_ALERT, session.apply(rejected))
+        val shown = session.state.pendingProposal
+        assertNull("same proposal again", session.apply(rejected))
+        assertTrue(shown === session.state.pendingProposal)
+        assertNull("dismissed", session.apply(SpatialAction.DismissCopilotProposal))
+        assertNull(session.state.pendingProposal)
+
+        session.nudge(-1)
+        assertNull("computed before the bay moved, so never shown", session.apply(rejected))
+        assertNull(session.state.pendingProposal)
+    }
+
+    @Test
+    fun applyingAProposalRingsPassOnlyWhenMoreGapsPass() {
+        val opening = Session(AiTestFixtures.seatedState())
+        opening.replay("REC-1")
+        assertEquals("0 to 2 passes", SpatialAudioCue.REV_PASS, opening.apply(SpatialAction.ConfirmCopilotProposal))
+
+        val nudged = Session(AiTestFixtures.seatedState())
+        repeat(11) { nudged.nudge(-1) }
+        nudged.replay("REC-2")
+        assertEquals("still 1 pass", SpatialAudioCue.COPILOT_APPLY, nudged.apply(SpatialAction.ConfirmCopilotProposal))
+    }
+
+    @Test
+    fun confirmationThatAppliesNothingStaysSilent() {
+        val session = Session(AiTestFixtures.seatedState())
+        assertNull("nothing pending", session.apply(SpatialAction.ConfirmCopilotProposal))
+
+        session.replay("REC-3")
+        assertNull("a rejected proposal cannot be applied", session.apply(SpatialAction.ConfirmCopilotProposal))
+        assertNotNull(session.state.pendingProposal)
+        session.apply(SpatialAction.DismissCopilotProposal)
+
+        session.replay("REC-1")
+        session.state = session.state.copy(designVariant = DesignVariant.REV_B_MITIGATED)
+        assertNull("refused on Rev B", session.apply(SpatialAction.ConfirmCopilotProposal))
+        assertNull("the refusal clears the proposal as well", session.state.pendingProposal)
+        assertEquals("REFUSED", session.state.intentLog.first().decision)
+    }
+
+    @Test
+    fun fullWalkPlaysOneCuePerTransition() {
+        val session = Session(AiTestFixtures.seatedState())
+        repeat(12) { session.nudge(-1) }
+        session.replay("REC-1")
+        session.apply(SpatialAction.ConfirmCopilotProposal)
+        session.replay("REC-3")
+        session.apply(SpatialAction.DismissCopilotProposal)
+        val expected = List(10) { SpatialAudioCue.HAND_PINCH } + listOf(
+            SpatialAudioCue.REV_PASS,
+            SpatialAudioCue.HAND_PINCH,
+            SpatialAudioCue.REV_PASS,
+            SpatialAudioCue.REV_ALERT
+        )
+        assertEquals(expected, session.engine.playedSfx.map { it.cue })
     }
 
     private fun locateAssetsRoot(): File {

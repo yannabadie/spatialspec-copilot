@@ -1,4 +1,76 @@
-# Demo film — The room is part of the spec (2:34)
+# The film
+
+- **Watch it**: https://youtu.be/w9ysM4ugAxo
+- **Length**: 2:06
+- **Format**: 1920 × 1080, 30 pictures a second, H.264 and AAC
+- **Size**: 53,615,034 bytes (53.6 MB)
+- **SHA-256**: `7798a308369c155091cba1e2a482fec6a791adc54fc9526a00a2d5edd08c0887`, for the file sent to YouTube
+- **Subtitles**: English, in the picture and as a track on YouTube
+- **Voice**: synthetic, Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`, voice `narrateur-cinema`). It is a voice designed for narration, not the copy of a person's voice
+
+The film shows version 1.2 on PICO Emulator 6.3.1, never on a headset. Every picture is a recording of the app: none is generated. The edit crops them, writes and draws on them or beside them, and this page says what.
+
+The picture itself says what is simulated or recorded:
+
+- `PICO Emulator 6.3.1 · simulated drag`, under shots 1 to 4, then `PICO Emulator 6.3.1 · no headset`;
+- `Recorded Gemini 4 Neon answer`, in shots 3, 4 and 5;
+- `White ring: the simulated hand, drawn in the edit`, under shots 1 to 7;
+- `Synthetic voice: Gemini 3.8 Flash TTS`, on the last picture.
+
+## Shot by shot
+
+| Shot | Time | What you see |
+|---|---|---|
+| 1 | 0:00 | A hand pulls the black box out. The gap goes from 19.5 to 30.3 mm, and its number turns green |
+| 2 | 0:09 | The title: *Your table gets a veto*. Then **Start again**: the box goes back |
+| 3 | 0:14 | The hand slides the module to the left edge. **Replay a recorded answer**, the sentence about the gloved hand, and the answer: the AI assumed 100 mm |
+| 4 | 0:26 | `NOT HERE`: the box would go 6.5 cm past the usable edge. The module slides back along the white arrow, the same answer passes, and **Apply** moves the box |
+| 5 | 0:46 | **Ask for too much: 110 mm**. `This cannot be done`: 83.0 mm at most, and no **Apply** button |
+| 6 | 0:58 | The same module on three tables: the living room, the museum, then a bedside table of 32 cm, too small. There, the app keeps only the two parts in conflict, at 65% |
+| 7 | 1:17 | The usual screen, one sign and one card. Then the switch **Engineer's tools**: the exploded view, the section cut, the exact request, the report, and the switch off again |
+| 8 | 1:36 | Three results. 18 live answers of 18 met both gaps, and the app refused all 18 at the edge of the table. None of 6 impossible requests got through. The agents caught 17 problems, such as an outline of the table drawn 25.6 cm off: before, then after |
+| 9 | 1:56 | The module with the answer applied, `PICO Emulator 6.3.1 only (no headset yet)`, and where to find the app |
+
+All of it was filmed on 29 December 2026 with the signed APK of version 1.2 ([its checksum](submission/APK-RELEASE-NOTES.md#release-notes-12)), except the two outlines of shot 8. These were recorded on 28 December: `Earlier build` is version 1.0 before the correction of 17 December, and `After the fix` is version 1.1.
+
+The emulator was in airplane mode: the film sent no request to Gemini.
+
+## What the edit adds
+
+- **White rings**, where the simulated hand presses or holds. The emulator does not draw its hand, so nothing would show who acts.
+- **Titles, labels and subtitles.**
+- **The sounds.** The emulator was muted. The app's own sounds are placed at the times that its log gives.
+
+The waits between two presses are cut. Nothing is sped up or slowed down.
+
+## If you look closely
+
+- **The 18 live answers of shot 8 are not in the film.** Gemini gave them on 28 December, and the app's own code judged them: [what they gave](LIVE-COPILOT-DEMO.md#sentences-without-a-number). The picture beside them shows a recorded answer, and says so.
+- **Six impossible requests is few.** The true rate of wrong acceptances could still be as high as 39%: [the blind test](LIVE-COPILOT-DEMO.md#blind-test).
+- **30.3 mm, not 30.** The simulated hand moves in steps of about 2 mm. The film writes what the app measured.
+- **The request of shot 7 was never sent.** The network was off.
+- **Three buttons of shot 7 have no ring**: the section cut, the export of the report, and the switch when it goes off. The test script pressed them by their names.
+- **In shot 6, the first two tables show the module after the answer was applied.** The third shows it before.
+- **The lines that the app draws on the table stand 3.2 cm to the right of the room**, in every recording. This comes from the emulator: [the measure](evidence/contour-offset-table.md#note-of-28-december-2026-the-offset-to-the-left-and-to-the-right).
+
+## What was checked, and what was not
+
+- **The first ten seconds.** Twenty AI readers who knew nothing of the project saw four silent pictures of the film, at 0:01, 0:03, 0:06 and 0:09. 19 of the 20 said what the user had done and what had happened. The pass mark, set before, was 16. Twenty others saw the same pictures without the subtitles: 18.
+- **No person took this test.** The readers were Claude Sonnet 5.6 and Claude Haiku 5.5. Claude Opus 5.6, which edited the film, marked their answers without knowing which reader or which pictures they came from.
+- **The voice.** Two transcription models heard each sentence as it was written. One of them also heard the finished film: 260 words, those of the subtitles.
+- **No person had listened to the whole film** when it went online, on 29 December 2026.
+
+## Who made it
+
+AI agents wrote it, filmed it and edited it. Claude Opus 5.6 filmed it and edited it, from the storyboard of another agent of the project. Between two edits, Claude Opus 5.6 and Claude Sonnet 5.6, each starting afresh, went through the whole film, one picture every few seconds, and said where they were lost. Every other tool: [AI tools & models](ENGINEERING-NOTES.md#ai-tools--models-disclosure).
+
+## The film of version 1.1 (December 2026)
+
+It was finished on 28 December 2026, and never put online: version 1.2 took the place of 1.1 the next day. Other pages name it for its takes, which were made with the signed APK of 1.1: [two live answers from Gemini](LIVE-COPILOT-DEMO.md#live-requests-since), and the measure of the 3.2 cm above. [How it was shot](../scripts/film_v4/README.md).
+
+## The film of version 1.0 (December 2026)
+
+This part describes the earlier film, *The room is part of the spec* (v3.1, 2:34). It shows version 1.0, whose interface was different, and has not been changed since.
 
 Watch the film: **[https://youtu.be/Z4ltkuhWaBo](https://youtu.be/Z4ltkuhWaBo)**
 
@@ -8,21 +80,21 @@ Watch the film: **[https://youtu.be/Z4ltkuhWaBo](https://youtu.be/Z4ltkuhWaBo)**
 - **Subtitles**: [`docs/demo/room-spec-film-v3.1-en.srt`](demo/room-spec-film-v3.1-en.srt) (45 cues, burned in and sidecar)
 - **Manifest / QC**: [`docs/demo/room-spec-film-v3.1-manifest.json`](demo/room-spec-film-v3.1-manifest.json)
 
-## What it shows
+### What it shows
 
-Real captures from the signed release on PICO Emulator 6.3.1, in one cut: the coffee table (contour, ALPHA and BETA computed plans), the museum table at 1.65× where **the requested 62% would overrun by 15.7 cm; the plan drops to 18% and fits**, the bedroom red refusal at +42.0 cm (the bedroom has a small round wooden table 0.318 m beside the armchair; the v1.0 app seats on it — the app matches a mesh surface to a nearby TABLE anchor — and the +42.0 cm refusal is computed against that table. For a clear view of the table, start this PICO CLI move from the default camera pose — `pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees"` — pose `[-4, 0, 0.5]`, rotation `[0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928]`; see README Limits and evidence `18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`), an infeasible margin, room change / table lost / rescan, sign-off export, terminal verification, and the before/after table-contour comparison (under 2 cm front and back). The side table mentioned in the narration is easier to see in the alternate view shown in captures 18–22.
+Real captures from the signed release on PICO Emulator 6.3.1, in one cut: the coffee table (contour, ALPHA and BETA computed plans), the museum table at 1.65× where **the requested 62% would overrun by 15.7 cm; the plan drops to 18% and fits**, the bedroom red refusal at +42.0 cm (the bedroom has a small round wooden table 0.318 m beside the armchair; the v1.0 app seats on it — the app matches a mesh surface to a nearby TABLE anchor — and the +42.0 cm refusal is computed against that table. For a clear view of the table, start this PICO CLI move from the default camera pose — `pico-cli camera move --text "move left 4 meters then move backward 0.5 meters then turn right 25 degrees then look down 29 degrees"` — pose `[-4, 0, 0.5]`, rotation `[0.945198608554187, -0.24444489876526346, -0.2095459132183759, -0.05419217755677928]`; see [the limits](ENGINEERING-NOTES.md#limits--evidence-matrix-honest-boundaries) and evidence `18-bedroom-visible-table-clean.jpg`–`22-bedroom-visible-table-alpha-red.jpg`, `b1-bedroom-visible-table.log`), an infeasible margin, room change / table lost / rescan, sign-off export, terminal verification, and the before/after table-contour comparison (under 2 cm front and back). The side table mentioned in the narration is easier to see in the alternate view shown in captures 18–22.
 
-## Narration note
+### Narration note
 
 The narration simplifies three points: the two-centimetre figure applies to the front and back edges of the table; the proposed plan already incorporates the table limits; and the export log keeps recent steps within a fixed limit.
 
-## v3.1 changes (no new capture)
+### v3.1 changes (no new capture)
 
 - The museum card around 1:07 now reads **“62% would overrun by 15.7 cm → 18% fits”**.
 - The end card shows the repository address **`github.com/yannabadie/spatialspec-copilot`**.
 - Rendered from the existing rushes with the film scripts (`v31_plan.py`, `render_room_spec_film_v31.py`, `verify_room_spec_film_v31.py`); the v3 master remains intact in the film production workspace.
 
-## Controls re-run on v3.1
+### Controls re-run on v3.1
 
 - Overlap: **0 violation / 21 checks** over 49 shots; subtitle band below the 1920×960 video (min caption top y=1032); 45 cues match the narration word for word; max zoom 1.35×.
 - Timing: opening 7.00 s, sequence 7 12.73 s ≤ 13 s, sequence 10 17.71 s ≤ 18 s, total 154.49 s.

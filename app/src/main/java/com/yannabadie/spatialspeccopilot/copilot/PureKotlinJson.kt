@@ -90,8 +90,19 @@ internal object PureKotlinJson {
         append('"')
     }
 
-    fun parse(input: String): JsonValue {
-        val parser = Parser(input)
+    class DuplicateKeyException(val key: String) :
+        IllegalArgumentException("Duplicate JSON key '$key'")
+
+    class NestingTooDeepException :
+        IllegalArgumentException("JSON nesting exceeds 16 levels")
+
+    class NonFiniteNumberException(val raw: String) :
+        IllegalArgumentException("Non-finite JSON number '$raw'")
+
+    const val MAX_STRICT_NESTING: Int = 16
+
+    fun parse(input: String, strict: Boolean = false): JsonValue {
+        val parser = Parser(input, strict)
         val root = parser.parseValue()
         parser.skipWhitespace()
         if (!parser.isAtEnd()) {
@@ -100,9 +111,20 @@ internal object PureKotlinJson {
         return root
     }
 
-    private class Parser(private val src: String) {
+    private class Parser(private val src: String, private val strict: Boolean = false) {
         var pos: Int = 0
             private set
+        private var depth: Int = 0
+
+        private fun enterContainer() {
+            if (!strict) return
+            depth++
+            if (depth > MAX_STRICT_NESTING) throw NestingTooDeepException()
+        }
+
+        private fun leaveContainer() {
+            if (strict) depth--
+        }
 
         fun isAtEnd(): Boolean = pos >= src.length
 
@@ -129,51 +151,62 @@ internal object PureKotlinJson {
 
         private fun parseObject(): JsonObject {
             expect('{')
-            skipWhitespace()
-            val map = linkedMapOf<String, JsonValue>()
-            if (peek() == '}') {
-                pos++
-                return JsonObject(map)
-            }
-            while (true) {
+            enterContainer()
+            try {
                 skipWhitespace()
-                if (peek() != '"') throw IllegalArgumentException("Expected string key at index $pos")
-                val key = parseString()
-                skipWhitespace()
-                expect(':')
-                val value = parseValue()
-                map[key] = value
-                skipWhitespace()
-                when (peek()) {
-                    ',' -> pos++
-                    '}' -> {
-                        pos++
-                        return JsonObject(map)
-                    }
-                    else -> throw IllegalArgumentException("Expected ',' or '}' in object at index $pos")
+                val map = linkedMapOf<String, JsonValue>()
+                if (peek() == '}') {
+                    pos++
+                    return JsonObject(map)
                 }
+                while (true) {
+                    skipWhitespace()
+                    if (peek() != '"') throw IllegalArgumentException("Expected string key at index $pos")
+                    val key = parseString()
+                    if (strict && map.containsKey(key)) throw DuplicateKeyException(key)
+                    skipWhitespace()
+                    expect(':')
+                    val value = parseValue()
+                    map[key] = value
+                    skipWhitespace()
+                    when (peek()) {
+                        ',' -> pos++
+                        '}' -> {
+                            pos++
+                            return JsonObject(map)
+                        }
+                        else -> throw IllegalArgumentException("Expected ',' or '}' in object at index $pos")
+                    }
+                }
+            } finally {
+                leaveContainer()
             }
         }
 
         private fun parseArray(): JsonArray {
             expect('[')
-            skipWhitespace()
-            val list = mutableListOf<JsonValue>()
-            if (peek() == ']') {
-                pos++
-                return JsonArray(list)
-            }
-            while (true) {
-                list += parseValue()
+            enterContainer()
+            try {
                 skipWhitespace()
-                when (peek()) {
-                    ',' -> pos++
-                    ']' -> {
-                        pos++
-                        return JsonArray(list)
-                    }
-                    else -> throw IllegalArgumentException("Expected ',' or ']' in array at index $pos")
+                val list = mutableListOf<JsonValue>()
+                if (peek() == ']') {
+                    pos++
+                    return JsonArray(list)
                 }
+                while (true) {
+                    list += parseValue()
+                    skipWhitespace()
+                    when (peek()) {
+                        ',' -> pos++
+                        ']' -> {
+                            pos++
+                            return JsonArray(list)
+                        }
+                        else -> throw IllegalArgumentException("Expected ',' or ']' in array at index $pos")
+                    }
+                }
+            } finally {
+                leaveContainer()
             }
         }
 
@@ -249,6 +282,7 @@ internal object PureKotlinJson {
             val rawNum = src.substring(start, pos)
             val parsed = rawNum.toDoubleOrNull()
                 ?: throw IllegalArgumentException("Unparseable JSON number '$rawNum'")
+            if (strict && !parsed.isFinite()) throw NonFiniteNumberException(rawNum)
             return JsonNumber(parsed)
         }
 

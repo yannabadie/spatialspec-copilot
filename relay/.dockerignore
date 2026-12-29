@@ -1,0 +1,15 @@
+# Build context is the repository root; keep only relay sources, requirements
+# and the frozen contracts. The active ignore file for `docker build -f
+# relay/Dockerfile .` is the repository-root .dockerignore with identical content.
+**
+!contracts/change-request-v1/**
+!relay/app/**
+!relay/requirements.txt
+!relay/Dockerfile
+**/.venv
+**/.uv-cache
+**/__pycache__
+**/.pytest_cache
+**/.evidence
+**/.env
+**/*.env

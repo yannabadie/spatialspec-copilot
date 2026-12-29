@@ -1,6 +1,9 @@
 package com.yannabadie.spatialspeccopilot
 
+import com.yannabadie.spatialspeccopilot.content.DragReleaseGuard
+import com.yannabadie.spatialspeccopilot.content.DragStep
 import com.yannabadie.spatialspeccopilot.content.SpatialGestureMapper
+import com.yannabadie.spatialspeccopilot.content.TapPolicy
 import com.yannabadie.spatialspeccopilot.copilot.OfflineDeterministicCopilotClient
 import com.yannabadie.spatialspeccopilot.copilot.SpatialCopilotRequest
 import com.yannabadie.spatialspeccopilot.model.PartId
@@ -223,19 +226,127 @@ class SpatialInputAndSurfaceTest {
         assertEquals(SpatialDragMode.ORBIT_3D, state.spatialDragMode)
     }
 
+    /** Bay offset, in metres, after a drag of (dx, dy) pixels split into equal events. */
+    private fun bayAfterDrag(dx: Float, dy: Float, events: Int): Pair<Float, Float> {
+        var state = SpatialSpecState()
+        repeat(events) {
+            val (x, y) = SpatialGestureMapper.mapDragToSurfaceMeters(dx / events, dy / events, 0f)
+            state = SpatialSpecReducer.reduce(
+                state,
+                SpatialAction.ManuallyMoveAvionics(x, y, SpatialInputModality.GAZE_PINCH)
+            )
+        }
+        return state.manualAvionicsOffsetXMeters to state.manualAvionicsOffsetYMeters
+    }
+
     @Test
-    fun gestureMapper_normalizesMeterAndPixelDeltasAndCopilotAndAdbParseSpatialInputActions() {
-        val (yawMeters, pitchMeters) = SpatialGestureMapper.mapDragToOrbitDeg(0.10f, -0.05f)
-        assertTrue(yawMeters > 10.0f)
-        assertTrue(pitchMeters > 3.0f)
+    fun gestureMapper_samePathGivesTheSameMoveInTenEventsOrTwoHundred() {
+        val (fastX, fastY) = bayAfterDrag(-60f, 40f, events = 10)
+        val (slowX, slowY) = bayAfterDrag(-60f, 40f, events = 200)
+        assertEquals(-60f * SpatialGestureMapper.METERS_PER_PIXEL, fastX, 0.00001f)
+        assertEquals(fastX, slowX, 0.00001f)
+        assertEquals(fastY, slowY, 0.00001f)
 
-        val (yawPixels, _) = SpatialGestureMapper.mapDragToOrbitDeg(60.0f, 0.0f)
-        assertEquals(10.8f, yawPixels, 0.01f)
+        fun turn(events: Int): Pair<Float, Float> = List(events) {
+            SpatialGestureMapper.mapDragToOrbitDeg(60f / events, -30f / events)
+        }.let { steps -> steps.map { it.first }.sum() to steps.map { it.second }.sum() }
+        assertEquals(10.8f, turn(1).first, 0.01f)
+        assertEquals(turn(10).first, turn(200).first, 0.01f)
+        assertEquals(turn(10).second, turn(200).second, 0.01f)
+    }
 
-        val (slideX, slideZ) = SpatialGestureMapper.mapDragToSurfaceMeters(0.05f, -0.04f, 0.0f)
-        assertTrue(slideX > 0.03f)
-        assertTrue(slideZ > 0.02f)
+    /** Steps of one gesture, in pixels to the right, then what the guard lets through. */
+    private fun throughTheGuard(vararg steps: Float): Float {
+        val guard = DragReleaseGuard()
+        return steps.toList().mapNotNull { guard.next(DragStep(it, 0f, 0f)) }.map { it.x }.sum()
+    }
 
+    @Test
+    fun releaseGuard_dropsTheLongStepOfTheHandThatOpens() {
+        assertEquals(-20f, throughTheGuard(-5f, -4f, -5f, -6f, 412f), 0f)
+        assertEquals(0f, throughTheGuard(-900f), 0f)
+
+        val guard = DragReleaseGuard()
+        assertNull("vertical and depth steps count as well", guard.next(DragStep(0f, -300f, 0f)))
+        guard.end()
+        assertNull(guard.next(DragStep(0f, 0f, 300f)))
+        guard.end()
+        assertEquals("the next gesture starts clean", DragStep(3f, 1f, 0f), guard.next(DragStep(3f, 1f, 0f)))
+    }
+
+    @Test
+    fun releaseGuard_letsShortStepsThroughAtOnceAndLosesNothingOfAFastPull() {
+        val limit = DragReleaseGuard.LONG_STEP_PIXELS
+        assertEquals(DragStep(limit, -limit, 0f), DragReleaseGuard().next(DragStep(limit, -limit, 0f)))
+        assertEquals(-400f, throughTheGuard(-10f, -80f, -120f, -100f, -70f, -20f), 0f)
+        assertEquals(4f, limit * SpatialGestureMapper.METERS_PER_PIXEL * 100f, 0.0001f)
+    }
+
+    @Test
+    fun gestureMapper_aThirdOfAPixelStaysUnderAMillimetreAndAStillReleaseMovesNothing() {
+        val (x, y) = SpatialGestureMapper.mapDragToSurfaceMeters(0.3f, 0.3f, 0f)
+        assertTrue(x > 0f && x <= 0.001f)
+        assertTrue(y < 0f && y >= -0.001f)
+        val (yaw, pitch) = SpatialGestureMapper.mapDragToOrbitDeg(0.3f, 0.3f)
+        assertTrue(yaw > 0f && yaw <= 0.1f)
+        assertTrue(pitch < 0f && pitch >= -0.1f)
+
+        val (stillX, stillY) = SpatialGestureMapper.mapDragToSurfaceMeters(0f, 0f, 0f)
+        assertEquals(0f, stillX, 0f)
+        assertEquals(0f, stillY, 0f)
+        val (stillYaw, stillPitch) = SpatialGestureMapper.mapDragToOrbitDeg(0f, 0f)
+        assertEquals(0f, stillYaw, 0f)
+        assertEquals(0f, stillPitch, 0f)
+    }
+
+    @Test
+    fun aPinchThatMissesThePartsLeavesTheSeatedModelWhereItIs() {
+        val seated = G4Fixtures.livingSeated()
+        val table = seated.detectedSurface.surfaceId
+        val hand = SpatialInputModality.HAND_RAY_PINCH
+        assertFalse("the app seats the model away from the centre on purpose", seated.surfaceSnappedToCenter)
+
+        // Two invisible targets cover the real table: its deck, and the marker of the table that is already in use.
+        val onTheDeck = TapPolicy.actions(null, null, hitTabletop = true, state = seated, modality = hand)
+        val onItsMarker = TapPolicy.actions(null, table, hitTabletop = false, state = seated, modality = hand)
+        assertEquals(emptyList<SpatialAction>(), onTheDeck)
+        assertEquals(emptyList<SpatialAction>(), onItsMarker)
+
+        // On a small table the two parts in conflict stay alone, and a model slid by hand stays where the hand left it.
+        val isolated = G3Fixtures.confirmProposal(G4Fixtures.bedroomSeated())
+        assertTrue(isolated.isolatedPartIds.isNotEmpty())
+        assertEquals(
+            emptyList<SpatialAction>(),
+            TapPolicy.actions(null, isolated.detectedSurface.surfaceId, hitTabletop = false, state = isolated, modality = hand)
+        )
+    }
+
+    @Test
+    fun aPinchStillSelectsAPartOrAnotherTableAndSeatsAModelThatFloats() {
+        val seated = G4Fixtures.livingSeated()
+        val hand = SpatialInputModality.HAND_RAY_PINCH
+        assertEquals(
+            listOf(SpatialAction.UpdateHoverFocus(PartId.LIDAR_DOME, hand), SpatialAction.SelectPart(PartId.LIDAR_DOME)),
+            TapPolicy.actions(PartId.LIDAR_DOME, null, hitTabletop = false, state = seated, modality = hand)
+        )
+        assertEquals(
+            listOf(SpatialAction.SelectSurfaceCandidate("OTHER-TABLE")),
+            TapPolicy.actions(null, "OTHER-TABLE", hitTabletop = false, state = seated, modality = hand)
+        )
+        val floating = SpatialSpecReducer.reduce(seated, SpatialAction.FloatInStage)
+        assertEquals(
+            listOf(SpatialAction.SelectSurfaceCandidate(seated.detectedSurface.surfaceId)),
+            TapPolicy.actions(null, seated.detectedSurface.surfaceId, hitTabletop = false, state = floating, modality = hand)
+        )
+        assertEquals(
+            listOf(SpatialAction.SnapToSurface()),
+            TapPolicy.actions(null, null, hitTabletop = true, state = floating, modality = hand)
+        )
+        assertEquals(emptyList<SpatialAction>(), TapPolicy.actions(null, null, hitTabletop = false, state = seated, modality = hand))
+    }
+
+    @Test
+    fun copilotAndAdbParseSpatialInputActions() {
         // Offline deterministic free prompt for surface snap + scale
         val nlClient = OfflineDeterministicCopilotClient()
         val nlResp = nlClient.evaluate(

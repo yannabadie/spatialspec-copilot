@@ -15,7 +15,9 @@ data class CopilotScenarioPrompt(
     val index: Int,
     val shortTitle: String,
     val naturalLanguagePrompt: String,
-    val expectedOutcomeSummary: String
+    val expectedOutcomeSummary: String,
+    /** What the row shows. The planner and the exported file keep [naturalLanguagePrompt], word for word. */
+    val shownSentence: String = naturalLanguagePrompt
 )
 
 data class CopilotStateSnapshot(
@@ -83,7 +85,9 @@ data class SpatialCopilotResponse(
     val computedProposal: DiagnosisProposal? = null,
     val caseSpec: GeometryCaseSpec? = null,
     val caseOverrides: Map<String, Float> = emptyMap(),
-    val unrecognized: Boolean = false
+    val unrecognized: Boolean = false,
+    /** Nobody typed how wide the module opens: the table may say less. */
+    val opensToFit: Boolean = intentId == scenarioId.intentId
 ) {
     val dslStatements: List<String>
         get() = actions.map { it.toDslString() }
@@ -97,7 +101,8 @@ data class SpatialCopilotResponse(
             userPrompt = userPrompt,
             headline = headline,
             rationale = rationale,
-            steps = actions
+            steps = actions,
+            opensToFit = opensToFit
         )
 
     fun toProposalAction(): SpatialAction.ProposeCopilotPlan? {
@@ -118,10 +123,10 @@ data class SpatialCopilotResponse(
  *
  * - [OfflineDeterministicCopilotClient] executes all 5 natural-language engineering workflows and
  *   free-form spatial prompts completely offline inside the APK with zero API key required.
- * - [GeminiSpatialCopilotClient] implements live Gemini 4 structured spatial planning behind this
- *   exact interface ([generatePlan]) with automatic, zero-latency fallback to
- *   [OfflineDeterministicCopilotClient] whenever unconfigured, offline, or receiving an invalid
- *   response.
+ * - [OfflineGeometryCopilotClient] computes rule-based clearance diagnoses on the active geometry,
+ *   completely offline with no network path.
+ *
+ * The separate Gemini component lives in `copilot/ai` and does not go through this interface.
  */
 interface SpatialCopilotClient {
     val providerId: String

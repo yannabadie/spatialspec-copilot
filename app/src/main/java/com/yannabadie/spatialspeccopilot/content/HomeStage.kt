@@ -10,7 +10,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,9 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,6 +56,7 @@ import com.pico.spatial.core.ecs.simulation.CollisionResponseMode
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
+import com.pico.spatial.ui.foundation.content.AttachmentPanelBuilder
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.gesture.TargetEntity
 import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
@@ -65,22 +71,71 @@ import com.yannabadie.spatialspeccopilot.copilot.CopilotPlannerFactory
 import com.yannabadie.spatialspeccopilot.copilot.SpatialCommandCallbacks
 import com.yannabadie.spatialspeccopilot.copilot.attachSpatialCommandAutomation
 import com.yannabadie.spatialspeccopilot.copilot.OfflineGeometryCopilotClient
+import com.yannabadie.spatialspeccopilot.copilot.PureKotlinJson
 import com.yannabadie.spatialspeccopilot.copilot.SpatialCopilotClient
 import com.yannabadie.spatialspeccopilot.copilot.SpatialCopilotRequest
+import com.yannabadie.spatialspeccopilot.copilot.ai.AI_HEALTH_TIMEOUT_MS
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiAskStart
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiEvent
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiFailure
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiFeature
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiPhase
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiPreferences
+import com.yannabadie.spatialspeccopilot.copilot.ai.ConsentGate
+import com.yannabadie.spatialspeccopilot.copilot.ai.geminiIsOn
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiProposalBuilder
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiRelayResult
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiRelayLog
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiRequestSerializer
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiSession
+import com.yannabadie.spatialspeccopilot.copilot.ai.runHealthCheck
+import com.yannabadie.spatialspeccopilot.copilot.ai.ChangeRequestParse
+import com.yannabadie.spatialspeccopilot.copilot.ai.ChangeRequestParser
+import com.yannabadie.spatialspeccopilot.copilot.ai.HttpsAiRelayTransport
+import com.yannabadie.spatialspeccopilot.copilot.ai.ProposalVerifier
+import com.yannabadie.spatialspeccopilot.copilot.ai.RecordedProposals
+import com.yannabadie.spatialspeccopilot.copilot.ai.reduceAiSession
+import com.yannabadie.spatialspeccopilot.copilot.ai.startAiAsk
+import com.yannabadie.spatialspeccopilot.copilot.ai.takesSentences
 import com.yannabadie.spatialspeccopilot.model.AssemblyPartSpec
 import com.yannabadie.spatialspeccopilot.model.AssetProbe
+import com.yannabadie.spatialspeccopilot.model.AiExchange
+import com.yannabadie.spatialspeccopilot.model.AiGhostPolicy
+import com.yannabadie.spatialspeccopilot.model.AiSource
+import com.yannabadie.spatialspeccopilot.model.AvionicsGrabPolicy
+import com.yannabadie.spatialspeccopilot.model.BusyHand
+import com.yannabadie.spatialspeccopilot.model.CardSpot
+import com.yannabadie.spatialspeccopilot.model.aiLogSource
 import com.yannabadie.spatialspeccopilot.model.ConstraintStatus
 import com.yannabadie.spatialspeccopilot.model.CopilotScenarioId
+import com.yannabadie.spatialspeccopilot.model.DesignLevel
+import com.yannabadie.spatialspeccopilot.model.DesignVariant
+import com.yannabadie.spatialspeccopilot.model.DiagnosisProposal
 import com.yannabadie.spatialspeccopilot.model.EngineeringSignOffExporter
+import com.yannabadie.spatialspeccopilot.model.LookDownGuidePolicy
+import com.yannabadie.spatialspeccopilot.model.LookDownGuideState
+import com.yannabadie.spatialspeccopilot.model.MainPanel
+import com.yannabadie.spatialspeccopilot.model.MainScreenLayout
 import com.yannabadie.spatialspeccopilot.model.MeasurementPinSpec
 import com.yannabadie.spatialspeccopilot.model.PartId
 import com.yannabadie.spatialspeccopilot.model.PartMeshMode
+import com.yannabadie.spatialspeccopilot.model.PartRenderScalePolicy
+import com.yannabadie.spatialspeccopilot.model.CockpitLayout
+import com.yannabadie.spatialspeccopilot.model.CockpitPanelId
+import com.yannabadie.spatialspeccopilot.model.CockpitPanelLayout
+import com.yannabadie.spatialspeccopilot.model.FloorArrowPolicy
+import com.yannabadie.spatialspeccopilot.model.HeadPose
+import com.yannabadie.spatialspeccopilot.model.PanelPlace
+import com.yannabadie.spatialspeccopilot.model.PanelStance
+import com.yannabadie.spatialspeccopilot.model.PanelStancePolicy
+import com.yannabadie.spatialspeccopilot.model.PartGlide
+import com.yannabadie.spatialspeccopilot.model.PartGlidePolicy
 import com.yannabadie.spatialspeccopilot.model.PrimitiveKind
 import com.yannabadie.spatialspeccopilot.model.RgbaColor
 import com.yannabadie.spatialspeccopilot.model.SectionAxis
 import com.yannabadie.spatialspeccopilot.model.RoomPlanContourTone
-import com.yannabadie.spatialspeccopilot.model.contourTone
-import com.yannabadie.spatialspeccopilot.model.SeatedViewHintPolicy
+import com.yannabadie.spatialspeccopilot.model.SceneVerdictPolicy
+import com.yannabadie.spatialspeccopilot.model.SignOnTheWay
 import com.yannabadie.spatialspeccopilot.model.SpatialAction
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecCatalog
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecReducer
@@ -88,58 +143,206 @@ import com.yannabadie.spatialspeccopilot.model.SpatialSpecState
 import com.yannabadie.spatialspeccopilot.model.UsdzAssetCatalog
 import com.yannabadie.spatialspeccopilot.model.UsdzPartAssetSpec
 import com.yannabadie.spatialspeccopilot.model.Vec3
+import com.yannabadie.spatialspeccopilot.model.ViewerPosePolicy
 import com.yannabadie.spatialspeccopilot.scene.PicoSdkSpatialSurfaceProvider
+import com.yannabadie.spatialspeccopilot.scene.SceneAccessWatch
 import com.yannabadie.spatialspeccopilot.scene.SceneSurfaceCatalog
 import com.yannabadie.spatialspeccopilot.scene.SurfaceContourPoint
 import com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState
 import com.yannabadie.spatialspeccopilot.scene.SceneSurfacePlacementController
 import com.yannabadie.spatialspeccopilot.scene.SpatialDragMode
+import com.yannabadie.spatialspeccopilot.scene.SpatialInputModality
 import com.yannabadie.spatialspeccopilot.scene.SurfacePermissionState
 import com.yannabadie.spatialspeccopilot.scene.SurfaceProbeConfig
 import com.yannabadie.spatialspeccopilot.scene.ViewerPoseTracker
 import com.yannabadie.spatialspeccopilot.scene.toSpatialInputModality
 import java.io.File
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
+import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG_STAGE = "SpatialSpecStage"
+private const val LONGEST_GLIDE_STEP_SECONDS = 1f / 30f
 private const val ATTACHMENT_HEADER = "stage_header"
+private const val ATTACHMENT_VERDICT = "verdict_3d"
 private const val ATTACHMENT_ONBOARDING = "onboarding_banner"
 private const val ATTACHMENT_SIGNOFF_CARD = "signoff_confirmation_card"
+private const val ATTACHMENT_LOOK_DOWN_GUIDE = "look_down_guide"
 private const val ATTACHMENT_GAZE_BAR = "gaze_surface_bar"
 private const val ATTACHMENT_INSPECTOR = "inspector_panel"
 private const val ATTACHMENT_COPILOT = "copilot_panel"
 private const val ATTACHMENT_PIN_AVN = "pin_avn_callout"
 private const val ATTACHMENT_PIN_OPT = "pin_opt_callout"
-private const val ATTACHMENT_SEATED_HINT = "seated_hint_card"
 
+/** The panels of the screen without the engineer's tools. Its sign is the one of the cockpit. */
+private val MAIN_ATTACHMENTS = mapOf(
+    MainPanel.CARD to "main_card", MainPanel.CABLE_LABEL to "main_cable_label", MainPanel.LIDAR_LABEL to "main_lidar_label",
+    MainPanel.PULL to "main_pull", MainPanel.EDGE_LABEL to "main_edge_label", MainPanel.SLIDE to "main_slide"
+)
+private const val AI_CLIENT_TIMEOUT_MS = HttpsAiRelayTransport.TOTAL_TIMEOUT_MS
+
+/** Drag events in pixels, the unit of `SpatialDragValue.dragAmount` (SDK 6.3.4 reference): one scale, whatever the size of the event. */
 internal object SpatialGestureMapper {
+    /** PICO OS: 0.8 mm per dp (`persist.pixel.to.meter.ddm`), two pixels per dp (`persist.pixel.to.meter.density`). */
+    const val METERS_PER_PIXEL = 0.0004f
+    private const val ORBIT_DEGREES_PER_PIXEL = 0.18f
+
     fun mapDragToOrbitDeg(dx: Float, dy: Float): Pair<Float, Float> {
         if (!dx.isFinite() || !dy.isFinite()) return 0f to 0f
-        val magnitude = max(abs(dx), abs(dy))
-        if (magnitude < 0.0004f) return 0f to 0f
-        val gain = if (magnitude <= 1.2f) 165.0f else 0.18f
-        val deltaYaw = (dx * gain).coerceIn(-22.0f, 22.0f)
-        val deltaPitch = (-dy * gain * 0.65f).coerceIn(-14.0f, 14.0f)
+        val deltaYaw = (dx * ORBIT_DEGREES_PER_PIXEL).coerceIn(-22.0f, 22.0f)
+        val deltaPitch = (-dy * ORBIT_DEGREES_PER_PIXEL * 0.65f).coerceIn(-14.0f, 14.0f)
         return deltaYaw to deltaPitch
     }
 
     fun mapDragToSurfaceMeters(dx: Float, dy: Float, dz: Float): Pair<Float, Float> {
         if (!dx.isFinite() || !dy.isFinite() || !dz.isFinite()) return 0f to 0f
-        val magnitude = max(abs(dx), max(abs(dy), abs(dz)))
-        if (magnitude < 0.0004f) return 0f to 0f
-        val scale = if (magnitude <= 1.2f) 0.85f else 0.0012f
         val effectiveZ = if (abs(dz) >= abs(dy) * 0.45f) dz else -dy
-        val deltaX = (dx * scale).coerceIn(-0.08f, 0.08f)
-        val deltaZ = (effectiveZ * scale).coerceIn(-0.08f, 0.08f)
+        val deltaX = (dx * METERS_PER_PIXEL).coerceIn(-0.08f, 0.08f)
+        val deltaZ = (effectiveZ * METERS_PER_PIXEL).coerceIn(-0.08f, 0.08f)
         return deltaX to deltaZ
+    }
+}
+
+/** One drag event, in pixels. */
+internal data class DragStep(val x: Float, val y: Float, val z: Float) {
+    operator fun plus(other: DragStep) = DragStep(x + other.x, y + other.y, z + other.z)
+}
+
+/**
+ * The last movement of a drag is measured on the hand that has just opened. On the PICO Emulator the simulated hand opens at once: this
+ * movement is 300 to 460 pixels long, and the part used to jump by eight centimetres when it was let go. A long step therefore waits for
+ * the next event, and is dropped if the gesture ends there. Nothing else is lost: what waited is applied with the next step.
+ */
+internal class DragReleaseGuard {
+    private var waiting: DragStep? = null
+
+    /** The number of this drag. The reducer counts its whole way, and starts again with the next number. */
+    var drag = 0
+        private set
+
+    private var held: Pull? = null
+
+    /** What the hand of this drag holds. [first] tells it at the first step: what changes under the hand on the way does not change it. */
+    fun holds(first: () -> Pull): Pull = held ?: first().also { held = it }
+
+    /** What to apply now, or null when there is nothing yet. */
+    fun next(step: DragStep): DragStep? {
+        val before = waiting
+        val long = maxOf(abs(step.x), abs(step.y), abs(step.z)) > LONG_STEP_PIXELS
+        waiting = if (long) step else null
+        return when {
+            long -> before
+            before != null -> before + step
+            else -> step
+        }
+    }
+
+    fun end() {
+        waiting = null
+        held = null
+        drag++
+    }
+
+    companion object {
+        /** Four centimetres on the model, eighteen degrees of turntable. */
+        const val LONG_STEP_PIXELS = 100f
+    }
+}
+
+/**
+ * What a pinch does, from what it hits. Two invisible targets cover the whole table in use: its deck, and its marker among the tables
+ * found. A pinch that misses a part falls on one of them, and must not move the model: the button of the panel centres it, a drag slides it.
+ */
+internal object TapPolicy {
+    fun actions(
+        hitPart: PartId?,
+        hitCandidateId: String?,
+        hitTabletop: Boolean,
+        state: SpatialSpecState,
+        modality: SpatialInputModality
+    ): List<SpatialAction> {
+        val tableInUse = state.isSurfaceLocked && (hitTabletop || hitCandidateId == state.detectedSurface.surfaceId)
+        return when {
+            hitPart != null -> listOf(SpatialAction.UpdateHoverFocus(hitPart, modality), SpatialAction.SelectPart(hitPart))
+            tableInUse -> emptyList()
+            hitCandidateId != null -> listOf(SpatialAction.SelectSurfaceCandidate(hitCandidateId))
+            hitTabletop -> listOf(SpatialAction.SnapToSurface())
+            else -> emptyList()
+        }
+    }
+}
+
+/** What a hand holds from the moment it closes until it opens. */
+internal enum class Pull { MODULE, BAY, TURN, NOTHING }
+
+/**
+ * What a drag does, from what it started on. As for a pinch, the marker of the table in use counts as the table: it covers the deck. `toHead`
+ * goes from the model to the head of the person, null when the headset does not give it.
+ */
+internal object DragPolicy {
+    /**
+     * On its table the whole module slides, whatever part the hand took, and the black box alone comes out. While this place is refused the box
+     * slides the module too: the hand that takes it means to follow the arrow. To turn the module is one of the engineer's tools.
+     */
+    fun pull(hitPart: PartId?, hitCandidateId: String?, hitTabletop: Boolean, hitNothing: Boolean, state: SpatialSpecState): Pull {
+        val onTable = hitTabletop || (state.isSurfaceLocked && hitCandidateId == state.detectedSurface.surfaceId)
+        val slides = if (state.engineerTools) state.spatialDragMode == SpatialDragMode.SURFACE_SLIDE else hitPart != null
+        return when {
+            onTable || (hitPart != null && state.refusedHere) -> Pull.MODULE
+            hitPart == PartId.AVIONICS_BAY -> Pull.BAY
+            state.isSurfaceLocked && slides -> Pull.MODULE
+            state.engineerTools && (hitPart != null || hitNothing) -> Pull.TURN
+            else -> Pull.NOTHING
+        }
+    }
+
+    /** One step of the drag. Null when it moves nothing. */
+    fun step(pull: Pull, step: DragStep, toHead: Vec3?, state: SpatialSpecState, modality: SpatialInputModality, drag: Int): SpatialAction? = when (pull) {
+        Pull.BAY -> {
+            // The drag is measured in the room, the bay slides along the model, which the turntable may have turned the other way.
+            val along = if (cos(Math.toRadians(state.turntableYawDeg.toDouble())) < 0.0) -step.x else step.x
+            val (dx, dy) = SpatialGestureMapper.mapDragToSurfaceMeters(along, step.y, 0f)
+            SpatialAction.ManuallyMoveAvionics(dx, dy, modality, drag).takeIf { dx != 0f || dy != 0f }
+        }
+        Pull.MODULE -> {
+            val way = alongTheTable(step, toHead)
+            val (dx, dz) = SpatialGestureMapper.mapDragToSurfaceMeters(way.x, 0f, way.z)
+            SpatialAction.TranslateOnSurface(dx, dz, modality, drag).takeIf { dx != 0f || dz != 0f }
+        }
+        Pull.TURN -> {
+            val (yaw, pitch) = SpatialGestureMapper.mapDragToOrbitDeg(toTheRight(step, toHead), step.y)
+            SpatialAction.ManipulateOrbit(yaw, pitch, modality).takeIf { yaw != 0f || pitch != 0f }
+        }
+        Pull.NOTHING -> null
+    }
+
+    /**
+     * The way of the hand along the table. Raised, it pushes the model away from the person, where a ray that rises meets the table; lowered, it
+     * brings it back. A hand that itself goes away or comes back in the room is followed as it goes: its height does not count.
+     */
+    private fun alongTheTable(step: DragStep, toHead: Vec3?): DragStep {
+        val distance = toHead?.let { hypot(it.x, it.z) } ?: 0f
+        val (awayX, awayZ) = if (toHead == null || distance < 0.05f) 0f to -1f else -toHead.x / distance to -toHead.z / distance
+        val pushed = step.x * awayX + step.z * awayZ
+        val raised = if (abs(pushed) >= abs(step.y) * 0.45f) 0f else -step.y - pushed
+        return DragStep(step.x + raised * awayX, 0f, step.z + raised * awayZ)
+    }
+
+    /** A drag is measured along the axes of the room. This is its part to the right of the person: the x axis in front of the model, its opposite behind it. */
+    private fun toTheRight(step: DragStep, toHead: Vec3?): Float {
+        val away = toHead?.let { hypot(it.x, it.z) } ?: 0f
+        return if (toHead == null || away < 0.05f) step.x else (step.x * toHead.z - step.z * toHead.x) / away
     }
 }
 
@@ -180,14 +383,22 @@ private class ContourLineRig(
     val segments: List<ModelEntity>
 )
 
+private class AiGhostRig(
+    val partId: PartId,
+    val entity: ModelEntity,
+    val material: UnlitMaterial,
+    val frameMaterial: UnlitMaterial
+)
+
 private class SceneRigHolder {
     var stageRoot: Entity? = null
     var viewContent: SpatialViewContent? = null
     var assemblyPivot: Entity? = null
     var headerEntity: Entity? = null
+    var verdictEntity: Entity? = null
     var onboardingEntity: Entity? = null
     var signOffCardEntity: Entity? = null
-    var seatedHintEntity: Entity? = null
+    var lookDownGuideEntity: Entity? = null
     var gazeBarEntity: Entity? = null
     var inspectorEntity: Entity? = null
     var copilotEntity: Entity? = null
@@ -196,14 +407,45 @@ private class SceneRigHolder {
     var sectionPlaneRig: SectionPlaneRig? = null
     var tabletopSurfaceRig: TabletopSurfaceRig? = null
     var guidanceArrowRig: ContourLineRig? = null
+    val aiGhostRigs: MutableMap<PartId, AiGhostRig> = mutableMapOf()
     val partRigs: MutableMap<PartId, PartNodeRig> = mutableMapOf()
+    /** The parts still on their way in the drawing after `Apply`, and the ghosts that wait where they arrive. */
+    val partGlides: MutableMap<PartId, PartGlide> = mutableMapOf()
+    val arrivalGhosts: MutableSet<PartId> = mutableSetOf()
+    /** The parts that the ring of the selection and the halo of the gaze go with, and where these two stand around them. */
+    var ringed: Pair<PartId, Vec3>? = null
+    var haloed: Pair<PartId, Vec3>? = null
+    /** The pins shown, where they stand once their parts are there, and the way from the model to the room for their cards. */
+    var pins: List<MeasurementPinSpec> = emptyList()
+    var toRoom: (Vec3) -> Vec3 = { it }
     val pinRigs: MutableMap<String, Pin3dRig> = mutableMapOf()
     val pinCalloutEntities: MutableMap<String, Entity> = mutableMapOf()
     val entityIdToPart: MutableMap<Long, PartId> = mutableMapOf()
     val tabletopEntityIds: MutableSet<Long> = mutableSetOf()
     val surfaceCandidateMarkers: MutableList<SurfaceCandidateMarker> = mutableListOf()
     val candidateMarkerSurfaceIds: MutableMap<Long, String> = mutableMapOf()
+    var panelLayout: CockpitLayout? = null
+    /** From where the panels on a table are placed; none in the air, and until the head is known. */
+    var panelStance: PanelStance? = null
+    /** The point that each dimension card belongs to. */
+    val cardPoints: MutableMap<String, Vec3> = mutableMapOf()
+
+    /** What is shown without the engineer's tools, and null while they are out. The card keeps its place as long as it hides nothing there. */
+    var mainStage: MainStage? = null
+    var mainMarks: MainMarksRig? = null
+    val mainPanels: MutableMap<MainPanel, Entity> = mutableMapOf()
+    var cardSpot: CardSpot? = null
     var isInitialized: Boolean = false
+
+    fun panel(id: CockpitPanelId): Entity? = when (id) {
+        CockpitPanelId.HEADER -> headerEntity
+        CockpitPanelId.VERDICT -> verdictEntity
+        CockpitPanelId.ONBOARDING -> onboardingEntity
+        CockpitPanelId.SIGN_OFF -> signOffCardEntity
+        CockpitPanelId.GAZE_BAR -> gazeBarEntity
+        CockpitPanelId.INSPECTOR -> inspectorEntity
+        CockpitPanelId.COPILOT -> copilotEntity
+    }
 }
 
 private data class SurfaceCandidateMarker(
@@ -232,26 +474,24 @@ fun HomeStage(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
-    var debugGeminiConsent by remember(context) {
-        mutableStateOf(CopilotPlannerFactory.loadConsent(context))
-    }
-    val debugRelayTokenPresent = CopilotPlannerFactory.relayTokenPresent(context)
-    val planner = copilotClient ?: remember(context, debugGeminiConsent) {
-        CopilotPlannerFactory.createPlanner(context, debugGeminiConsent)
+    val planner = copilotClient ?: remember(context) {
+        CopilotPlannerFactory.createPlanner(context, false)
     }
     var specState by remember { mutableStateOf(SpatialSpecState()) }
     var autoSnapAfterProbe by remember { mutableStateOf(false) }
     var isPlanning by remember { mutableStateOf(false) }
     var copilotJob by remember { mutableStateOf<Job?>(null) }
     var isScaleGestureActive by remember { mutableStateOf(false) }
-    var viewerEyeY by remember { mutableStateOf(1.64f) }
-    var viewerX by remember { mutableStateOf(0f) }
-    var viewerZ by remember { mutableStateOf(0f) }
+    val releaseGuard = remember { DragReleaseGuard() }
+    val busyHand = remember { BusyHand() }
+    // The only state of the head: found or lost. Where it is changes at every sample and is read from viewerPoseTracker.
     var viewerPoseKnown by remember { mutableStateOf(false) }
+    var lookDownGuideVisible by remember { mutableStateOf(false) }
     var hmdRestartNonce by remember { mutableStateOf(0) }
     var needsHmdRestartOnResume by remember { mutableStateOf(false) }
-    var seatedHintDismissed by remember { mutableStateOf(false) }
     val rigHolder = remember { SceneRigHolder() }
+    var signOnTheWay by remember { mutableStateOf<SignOnTheWay?>(null) }
+    var glideJob by remember { mutableStateOf<Job?>(null) }
     val hmdTrackingProvider = remember { HMDTrackingProvider() }
     val viewerPoseTracker = remember { ViewerPoseTracker() }
     val surfaceProvider = remember(context) {
@@ -274,6 +514,53 @@ fun HomeStage(
     val defaultPreviewSignOff = remember(signOffExporter) {
         signOffExporter.generateBrief(SpatialSpecState())
     }
+    val aiRelay = remember { AiFeature.relayTransport() }
+    val aiFakeRelay = remember { AiFeature.isFakeRelayVisible() }
+    val recordedProposals = remember(context) {
+        runCatching {
+            context.assets.open(RecordedProposals.ASSET_PATH).use { RecordedProposals.load(it) }
+        }.getOrDefault(emptyList())
+    }
+    val readyAnswers = remember(context) {
+        runCatching {
+            context.assets.open(RecordedProposals.READY_ANSWERS_PATH).use { RecordedProposals.load(it) }
+        }.getOrDefault(emptyList())
+    }
+    var aiSession by remember {
+        mutableStateOf(
+            runCatching {
+                val consent = AiPreferences.loadConsent(context)
+                val judgeCode = AiPreferences.loadJudgeCode(context)
+                AiSession(
+                    phase = if (consent && aiRelay != null) AiPhase.READY else AiPhase.OFF,
+                    judgeCode = judgeCode
+                )
+            }.getOrDefault(AiSession())
+        )
+    }
+    val aiTransport = remember { aiRelay?.let { relay -> ConsentGate(relay) { aiSession.geminiIsOn } } }
+    var aiJob by remember { mutableStateOf<Job?>(null) }
+    var aiHealthJob by remember { mutableStateOf<Job?>(null) }
+    var panelsShown by remember { mutableStateOf(true) }
+    var aiSentRequestJson by remember { mutableStateOf<String?>(null) }
+    var promptDraft by remember { mutableStateOf("") }
+    var mainPath by remember { mutableStateOf(MainPath()) }
+    // The search that is going on, by its number: a new one starts before the end of the old one is heard.
+    var searchGoingOn by remember { mutableStateOf<Int?>(null) }
+
+    /** Its late answer must not replace what came after: a cancelled request, a refusal, a judge code, a network that slept too. */
+    fun stopServiceCheck() {
+        aiHealthJob?.cancel()
+        aiHealthJob = null
+    }
+
+    fun interruptAi() {
+        aiJob?.cancel()
+        aiJob = null
+        if (aiSession.phase == AiPhase.WAITING) {
+            aiSession = reduceAiSession(aiSession, AiEvent.Interrupted)
+        }
+    }
 
     DisposableEffect(lifecycleOwner, audioController, hmdTrackingProvider) {
         val observer = LifecycleEventObserver { _, event ->
@@ -281,11 +568,15 @@ fun HomeStage(
                 Lifecycle.Event.ON_PAUSE -> audioController.onLifecyclePause()
                 Lifecycle.Event.ON_STOP -> {
                     audioController.onLifecyclePause()
+                    interruptAi()
+                    stopServiceCheck()
                     // Real background/sleep: invalidate the pose and restart tracking on resume.
                     // (Permission dialogs only pause, they must not restart/invalidate the HMD stream.)
                     needsHmdRestartOnResume = true
                     viewerPoseKnown = false
                     viewerPoseTracker.poseAvailable = false
+                    // The end of a two-handed gesture may never be heard: without this, no drag would move anything after the sleep.
+                    isScaleGestureActive = false
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     audioController.onLifecycleResume()
@@ -315,25 +606,26 @@ fun HomeStage(
     val dispatch: (SpatialAction) -> Unit = { action ->
         if (action == SpatialAction.ResetWorkspace) copilotJob?.cancel()
         val previous = specState
+        val revBSwitched = (action is SpatialAction.SetDesignVariant &&
+            action.variant == DesignVariant.REV_B_MITIGATED) ||
+            (action == SpatialAction.ToggleDesignVariant &&
+                previous.designVariant == DesignVariant.REV_A_BASELINE)
+        if (action == SpatialAction.ResetWorkspace || revBSwitched) {
+            interruptAi()
+        }
         val effectiveAction: SpatialAction = if (action is SpatialAction.RequestSignOffExport) {
-            val stateWithExportOp = previous.copy(
-                dslCommandLog = previous.dslCommandLog + SpatialAction.RequestSignOffExport.toDslString()
-            )
-            val brief = runCatching {
-                val receipt = signOffExporter.exportToFilesDir(stateWithExportOp, context.filesDir)
+            val dispatchResult = com.yannabadie.spatialspeccopilot.model.SignOffExportDispatchHandler.handle(previous) { stateToWrite ->
+                signOffExporter.exportToFilesDir(stateToWrite, context.filesDir)
+            }
+            if (dispatchResult.isWarning) {
+                Log.w(TAG_STAGE, dispatchResult.logMessage)
+            } else {
                 Log.i(
                     TAG_STAGE,
-                    "Exported Engineering Sign-Off Brief -> ${receipt.relativePath} " +
-                        "(${receipt.bytesWritten} bytes, ${receipt.brief.activeRevisionShortCode}, " +
-                        "${receipt.brief.complianceStatus}, ${receipt.brief.copilotMode}, " +
-                        "${receipt.brief.dslEntryCount} DSL ops)"
+                    dispatchResult.logMessage
                 )
-                receipt.brief
-            }.getOrElse { err ->
-                Log.w(TAG_STAGE, "Engineering Sign-Off file write failed: ${err.message}")
-                signOffExporter.generateBrief(stateWithExportOp)
             }
-            SpatialAction.CompleteSignOffExport(brief)
+            dispatchResult.action
         } else {
             action
         }
@@ -353,18 +645,19 @@ fun HomeStage(
                 is SpatialAction.ProposeCopilotPlan -> effectiveAction.proposal
                 else -> previous.pendingProposal
             }
-            val decision = when {
-                effectiveAction is SpatialAction.ProposeCopilotPlan -> "PROPOSED"
-                effectiveAction == SpatialAction.ConfirmCopilotProposal &&
-                    previous.pendingProposal?.status == com.yannabadie.spatialspeccopilot.model.DiagnosisStatus.INFEASIBLE -> "INFEASIBLE"
-                effectiveAction == SpatialAction.ConfirmCopilotProposal -> "APPLIED"
-                previous.pendingProposal?.status == com.yannabadie.spatialspeccopilot.model.DiagnosisStatus.INFEASIBLE -> "INFEASIBLE"
-                else -> "DISMISSED"
-            }
+            val decision = com.yannabadie.spatialspeccopilot.model.SpatialSpecReducer
+                .diagnosisDecision(previous, next, effectiveAction)
+            val previousSeq = previous.intentLog.firstOrNull()?.sequence ?: 0
+            val decisionEntry = next.intentLog.firstOrNull { it.sequence > previousSeq }
+            val caseId = decisionEntry?.caseId
+                ?: proposal?.caseId
+                ?: next.activeGeometryCaseId
+                ?: "none"
+            val diagnosisSource = decisionEntry?.source ?: aiLogSource(proposal?.ai).source
             Log.i(
                 TAG_STAGE,
                 "DIAGNOSIS action=${effectiveAction.toDslString()} decision=$decision " +
-                    "source=RULE_BASED_OFFLINE caseId=${proposal?.caseId ?: next.activeGeometryCaseId ?: "none"} " +
+                    "source=$diagnosisSource caseId=$caseId " +
                     "status=${proposal?.status?.name ?: "none"} inputHash=${proposal?.inputHash ?: "none"} " +
                     "bestAchievable=${proposal?.bestAchievableMarginMm?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "n/a"} " +
                     "shortfall=${proposal?.shortfallMm?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "n/a"} " +
@@ -401,7 +694,7 @@ fun HomeStage(
             Log.i(
                 TAG_STAGE,
                 "SURFACE_STATE mode=${next.surfacePlacementMode.name} source=${next.detectedSurface.source.name} " +
-                    "surfaceId=${next.detectedSurface.surfaceId} tableY=${next.detectedSurface.elevationYMeters} " +
+                    "surfaceId=${next.detectedSurface.surfaceId} anchorUuid=${next.detectedSurface.anchorUuid ?: "none"} tableY=${next.detectedSurface.elevationYMeters} " +
                     "center=(${next.detectedSurface.centerXMeters},${next.detectedSurface.centerZMeters}) " +
                 "size=(${next.detectedSurface.widthMeters},${next.detectedSurface.depthMeters}) " +
                     "pivotY=${next.effectivePivotMeters.y} assemblyScale=${next.assemblyScale} " +
@@ -418,6 +711,25 @@ fun HomeStage(
             )
         }
         specState = next
+        val glides = if (effectiveAction == SpatialAction.ConfirmCopilotProposal) PartGlidePolicy.starts(previous, next) else emptyMap()
+        signOnTheWay = SignOnTheWay.next(signOnTheWay, previous, next, glides)
+        if (glides.isNotEmpty()) {
+            rigHolder.partGlides.putAll(glides)
+            // One way at a time: the new one takes along what was still on its way.
+            glideJob?.cancel()
+            glideJob = coroutineScope.launch {
+                glideParts(rigHolder)
+                signOnTheWay = null
+            }
+        }
+        val sceneVerdict = com.yannabadie.spatialspeccopilot.model.SceneVerdictPolicy.evaluate(next)
+        Log.i(
+            TAG_STAGE,
+            "SCENE_VERDICT tone=${sceneVerdict.tone.name} visible=${sceneVerdict.visible} " +
+                "isolation=${next.isolatedPartIds.joinToString("+") { it.name }.ifEmpty { "none" }} " +
+                "section=${next.sectionCutEnabled} scale=${next.assemblyScale} " +
+                "action=${effectiveAction.toDslString()} pending=${next.pendingProposal != null} activeCase=${next.activeGeometryCaseId ?: "none"}"
+        )
         audioController.onActionApplied(
             previousState = previous,
             nextState = next,
@@ -452,7 +764,7 @@ fun HomeStage(
                 dispatch(SpatialAction.SurfacePermissionLost)
                 scenePermissionLauncher.launch(SceneSurfaceCatalog.PERMISSION_SPATIAL_DATA)
             }
-            specState.detectedSurface.isDetected || specState.surfaceCandidates.isNotEmpty() -> {
+            specState.knowsATable -> {
                 dispatch(SpatialAction.SnapToSurface())
             }
             else -> {
@@ -472,9 +784,43 @@ fun HomeStage(
         }
     }
 
+    // Refused, then allowed later in the system settings: do as after `Allow`.
+    LaunchedEffect(specState.surfacePermissionState) {
+        val given = SceneAccessWatch.awaitGranted(
+            known = { specState.surfacePermissionState },
+            active = { lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) },
+            access = hasSpatialPermissionNow
+        )
+        if (given) {
+            Log.i(TAG_STAGE, "PERMISSION_GRANTED_MEANWHILE -> search for the table, as after Allow")
+            autoSnapAfterProbe = true
+            dispatch(SpatialAction.UpdateSurfacePermissionState(SurfacePermissionState.GRANTED))
+        }
+    }
+
     LaunchedEffect(surfaceController, specState.surfaceProbeConfig, specState.surfaceScanNonce) {
+        if (specState.surfacePermissionState == SurfacePermissionState.DENIED) {
+            autoSnapAfterProbe = false
+            searchGoingOn = null
+            return@LaunchedEffect
+        }
         surfaceProvider.probeConfig = specState.surfaceProbeConfig
+        searchGoingOn = specState.surfaceScanNonce.takeIf { hasSpatialPermissionNow() }
         val outcome = surfaceController.resolveHorizontalSurface()
+        searchGoingOn = null
+        if (specState.surfacePermissionState == SurfacePermissionState.DENIED) {
+            autoSnapAfterProbe = false
+            return@LaunchedEffect
+        }
+        if (!hasSpatialPermissionNow() && (
+                specState.surfacePermissionState == SurfacePermissionState.GRANTED ||
+                    outcome.capabilities.hasSpatialDataPermission
+                )
+        ) {
+            autoSnapAfterProbe = false
+            dispatch(SpatialAction.SurfacePermissionLost)
+            return@LaunchedEffect
+        }
         dispatch(
             SpatialAction.SyncSurfaceProbeOutcome(
                 capabilities = outcome.capabilities,
@@ -490,7 +836,9 @@ fun HomeStage(
             (outcome.surface.isDetected && outcome.discoveryState == SurfaceDiscoveryState.TABLE_READY)
         if (shouldAutoSnap) {
             autoSnapAfterProbe = false
-            dispatch(SpatialAction.SnapToSurface(outcome.surface))
+            if (specState.surfacePermissionState != SurfacePermissionState.DENIED && hasSpatialPermissionNow()) {
+                dispatch(SpatialAction.SnapToSurface(outcome.surface))
+            }
         }
     }
 
@@ -499,6 +847,7 @@ fun HomeStage(
         specState.isSurfaceLocked,
         specState.detectedSurface.surfaceId,
         specState.detectedSurface.source,
+        specState.detectedSurface.anchorUuid,
         specState.surfacePermissionState
     ) {
         if (!specState.isSurfaceLocked || !specState.detectedSurface.isDetected) {
@@ -507,12 +856,42 @@ fun HomeStage(
         val uuid = specState.detectedSurface.anchorUuid ?: return@LaunchedEffect
         val source = specState.detectedSurface.source
         val surfaceId = specState.detectedSurface.surfaceId
-        while (isActive) {
-            delay(5_000L)
-            val present = runCatching {
-                surfaceProvider.verifyAnchorPresent(uuid, source)
-            }.getOrDefault(true)
-            if (!present) {
+        val effectKey = "surface=$surfaceId|source=${source.name}|anchor=$uuid|" +
+            "permission=${specState.surfacePermissionState.name}"
+        com.yannabadie.spatialspeccopilot.scene.runAnchorPresenceWatch(
+            effectKey = effectKey,
+            ownership = surfaceProvider.trackingOwnership,
+            stop = { name -> surfaceProvider.stopTrackingManager(name) },
+            verify = { surfaceProvider.verifyAnchorPresence(uuid, source, effectKey) },
+            cadenceMs = 5_000L,
+            clockMs = { SystemClock.elapsedRealtime() },
+            onPresence = { presence ->
+                if (BuildConfig.DEBUG) {
+                    Log.i(
+                        TAG_STAGE,
+                        "ANCHOR_PRESENCE surfaceId=$surfaceId source=${source.name} anchorUuid=$uuid " +
+                            "present=${presence.present} verificationOk=${presence.verificationOk} " +
+                            "state=${presence.state.name} origin=${presence.origin}"
+                    )
+                    if (presence.startedTrackingManagers.isNotEmpty()) {
+                        Log.i(
+                            TAG_STAGE,
+                            "ANCHOR_PRESENCE_TRACKING started managers=" +
+                                presence.startedTrackingManagers.sorted().joinToString(",")
+                        )
+                    }
+                }
+            },
+            onHold = { presence ->
+                if (BuildConfig.DEBUG) {
+                    Log.i(
+                        TAG_STAGE,
+                        "ANCHOR_PRESENCE_HOLD surfaceId=$surfaceId anchorUuid=$uuid " +
+                            "poseKept=true origin=${presence.origin}"
+                    )
+                }
+            },
+            onAbsent = {
                 if (specState.isSurfaceLocked && specState.detectedSurface.surfaceId == surfaceId) {
                     if (!hasSpatialPermissionNow()) {
                         Log.i(TAG_STAGE, "PERMISSION_REVOKED surfaceId=$surfaceId -> PERMISSION_REQUIRED (not TABLE_LOST)")
@@ -521,19 +900,35 @@ fun HomeStage(
                         dispatch(SpatialAction.SurfaceLost)
                     }
                 }
-                break
+            },
+            onStopped = { report ->
+                if (BuildConfig.DEBUG) {
+                    Log.i(
+                        TAG_STAGE,
+                        "ANCHOR_PRESENCE_TRACKING stopped managers=${report.stopped.sorted().joinToString(",")}"
+                    )
+                    if (report.failed.isNotEmpty()) {
+                        Log.i(
+                            TAG_STAGE,
+                            "ANCHOR_PRESENCE_TRACKING stop failed managers=${report.failed.sorted().joinToString(",")}"
+                        )
+                    }
+                }
             }
-        }
+        )
     }
 
     LaunchedEffect(hmdTrackingProvider, hmdRestartNonce) {
         viewerPoseKnown = false
+        viewerPoseTracker.pitchDegrees = Float.NaN
         viewerPoseTracker.poseAvailable = false
         runCatching { hmdTrackingProvider.stop() }
         if (!specState.surfaceViewerPoseAvailable) {
             // keep reducer aligned with missing pose from the start of each tracking session
         } else {
-            dispatch(SpatialAction.UpdateViewerPose(viewerX, viewerZ, false))
+            dispatch(
+                SpatialAction.UpdateViewerPose(viewerPoseTracker.contentXMeters, viewerPoseTracker.contentZMeters, false)
+            )
         }
         val started = runCatching { hmdTrackingProvider.start() }
         Log.i(
@@ -541,10 +936,10 @@ fun HomeStage(
             "HMD_PROVIDER started=${started.isSuccess} support=${runCatching { hmdTrackingProvider.supportState.name }.getOrDefault("UNAVAILABLE")} " +
                 "state=${runCatching { hmdTrackingProvider.state.name }.getOrDefault("UNAVAILABLE")} restartNonce=$hmdRestartNonce"
         )
-        var lastX = Float.NaN
-        var lastY = Float.NaN
-        var lastZ = Float.NaN
+        var lastSent: Vec3? = null
+        var lastHeading = 0f
         var poseWasAvailable = false
+        var glide: Job? = null
         try {
             runCatching {
                 hmdTrackingProvider.dataFlow.collect { data ->
@@ -559,36 +954,60 @@ fun HomeStage(
                     } else {
                         raw
                     }
-                    viewerEyeY = converted.y
-                    viewerX = converted.x
-                    viewerZ = converted.z
-                    viewerPoseKnown = true
+                    val rawRotation = data.hmdPose.rotation
+                    val convertedRotation = if (stageRoot != null) {
+                        runCatching { stageRoot.convertRotationFrom(rawRotation, null) }.getOrNull() ?: rawRotation
+                    } else {
+                        rawRotation
+                    }
+                    val forwardVector = if (convertedRotation.isFinite()) {
+                        runCatching { convertedRotation.rotateVector(Vector3(0f, 0f, -1f)) }.getOrNull()
+                    } else {
+                        null
+                    }
+                    val here = Vec3(converted.x, converted.y, converted.z)
+                    val forward = forwardVector?.takeIf { it.isFinite() }?.let { Vec3(it.x, it.y, it.z) }
+                    val pitch = forward?.let(LookDownGuidePolicy::pitchDegreesFromForward) ?: Float.NaN
                     viewerPoseTracker.contentXMeters = converted.x
                     viewerPoseTracker.contentYMeters = converted.y
                     viewerPoseTracker.contentZMeters = converted.z
+                    if (forward != null) viewerPoseTracker.forward = forward
+                    viewerPoseTracker.pitchDegrees = pitch
                     viewerPoseTracker.poseAvailable = true
-                    val moved = lastX.isNaN() ||
-                        abs(converted.x - lastX) > 0.01f ||
-                        abs(converted.y - lastY) > 0.01f ||
-                        abs(converted.z - lastZ) > 0.01f
-                    if (!poseWasAvailable || moved) {
-                        if (!poseWasAvailable || lastX.isNaN() ||
-                            abs(converted.x - lastX) > 0.04f ||
-                            abs(converted.y - lastY) > 0.04f ||
-                            abs(converted.z - lastZ) > 0.04f
+                    viewerPoseKnown = true
+                    // The panels around a module on a table face the eye. They go after it here, without drawing the stage again.
+                    val stance = rigHolder.panelStance
+                    val pivot = rigHolder.panelLayout?.pivot
+                    if (stance != null && pivot != null && glide?.isActive != true &&
+                        PanelStancePolicy.mustMove(stance, viewerPoseTracker.head, pivot, busyHand.isBusy(SystemClock.elapsedRealtime()))
+                    ) {
+                        glide = launch { glidePanels(rigHolder, viewerPoseTracker, busyHand) }
+                    }
+                    // So does the arrow that leads to a table too far.
+                    if (specState.surfaceFarTable != null) {
+                        rigHolder.guidanceArrowRig?.let { updateGuidanceArrowRig(it, specState, viewerPoseTracker.head) }
+                    }
+                    val heading = ViewerPosePolicy.headingDegrees(viewerPoseTracker.forward, last = lastHeading)
+                    if (!poseWasAvailable || ViewerPosePolicy.movedEnough(lastSent, here, specState) ||
+                        ViewerPosePolicy.turnedEnough(lastHeading, heading, specState)
+                    ) {
+                        val last = lastSent
+                        if (!poseWasAvailable || last == null ||
+                            abs(here.x - last.x) > 0.04f ||
+                            abs(here.y - last.y) > 0.04f ||
+                            abs(here.z - last.z) > 0.04f
                         ) {
                             Log.i(
                                 TAG_STAGE,
                                 "HMD_POSE raw=(${String.format(Locale.US, "%.3f,%.3f,%.3f", raw.x, raw.y, raw.z)}) " +
                                     "content=(${String.format(Locale.US, "%.3f,%.3f,%.3f", converted.x, converted.y, converted.z)}) " +
-                                    "poseAvailable=true"
+                                    "pitch=${String.format(Locale.US, "%.1f", pitch)} poseAvailable=true"
                             )
                         }
                         poseWasAvailable = true
-                        lastX = converted.x
-                        lastY = converted.y
-                        lastZ = converted.z
-                        dispatch(SpatialAction.UpdateViewerPose(converted.x, converted.z, true))
+                        lastSent = here
+                        lastHeading = heading
+                        dispatch(SpatialAction.UpdateViewerPose(converted.x, converted.z, true, heading))
                     }
                 }
             }.onFailure { err ->
@@ -596,20 +1015,69 @@ fun HomeStage(
             }
         } finally {
             viewerPoseKnown = false
+            viewerPoseTracker.pitchDegrees = Float.NaN
+            lookDownGuideVisible = false
             viewerPoseTracker.poseAvailable = false
             Log.i(
                 TAG_STAGE,
-                "HMD_POSE unavailable poseAvailable=false · 2.5 m range rule and step-back card auto-hide disabled"
+                "HMD_POSE unavailable poseAvailable=false · look-down guide suspended and 2.5 m range rule suspended until pose returns"
             )
             if (isActive) {
-                dispatch(SpatialAction.UpdateViewerPose(viewerX, viewerZ, false))
+                dispatch(
+                    SpatialAction.UpdateViewerPose(viewerPoseTracker.contentXMeters, viewerPoseTracker.contentZMeters, false)
+                )
             }
             runCatching { hmdTrackingProvider.stop() }
         }
     }
 
+    // One guide per seating: it is possible again when the model leaves the table, changes table or after `Rescan`.
+    LaunchedEffect(
+        specState.isSurfaceLocked,
+        specState.detectedSurface.isDetected,
+        specState.detectedSurface.surfaceId,
+        specState.surfaceScanNonce
+    ) {
+        lookDownGuideVisible = false
+        val seated = specState.isSurfaceLocked && specState.detectedSurface.isDetected
+        if (!seated) {
+            updateLookDownGuideEntity(rigHolder, visible = false, head = viewerPoseTracker.head)
+            return@LaunchedEffect
+        }
+        var policyState = LookDownGuideState()
+        try {
+            while (isActive) {
+                val now = SystemClock.elapsedRealtime()
+                val head = viewerPoseTracker.head
+                val next = LookDownGuidePolicy.next(
+                    current = policyState,
+                    nowMs = now,
+                    state = specState,
+                    head = head,
+                    poseAvailable = viewerPoseKnown,
+                    pitchDegrees = viewerPoseTracker.pitchDegrees
+                )
+                if (next.visible != policyState.visible) {
+                    Log.i(
+                        TAG_STAGE,
+                        "LOOK_DOWN_GUIDE visible=${next.visible} " +
+                            "pitch=${String.format(Locale.US, "%.1f", viewerPoseTracker.pitchDegrees)} " +
+                            "seated=${specState.isSurfaceLocked && specState.detectedSurface.isDetected} poseKnown=$viewerPoseKnown"
+                    )
+                    lookDownGuideVisible = next.visible
+                }
+                policyState = next
+                updateLookDownGuideEntity(rigHolder, visible = next.visible, head = head)
+                delay(16L)
+            }
+        } finally {
+            lookDownGuideVisible = false
+            updateLookDownGuideEntity(rigHolder, visible = false, head = viewerPoseTracker.head)
+        }
+    }
+
     val runCopilotPrompt: (String, CopilotScenarioId?) -> Unit = runPrompt@{ prompt, hint ->
-        if (isPlanning || prompt.isBlank()) return@runPrompt
+        if (prompt.isBlank() || !aiSession.takesSentences(isPlanning)) return@runPrompt
         isPlanning = true
         audioController.onPromptDispatched()
         val request = SpatialCopilotRequest.fromState(specState, prompt, hint)
@@ -626,15 +1094,12 @@ fun HomeStage(
                             advisory = response.rationale
                         )
                     )
-                    if (BuildConfig.DEBUG) {
-                        Log.i(
-                            TAG_STAGE,
-                            "Copilot prompt not recognized (no changes): \"${request.prompt.take(120)}\" " +
-                                "${SystemClock.elapsedRealtime() - started}ms"
-                        )
-                    } else {
-                        Log.i(TAG_STAGE, "Copilot prompt not recognized (no changes) ${SystemClock.elapsedRealtime() - started}ms")
-                    }
+                    // Never the sentence itself, in any build: PRIVACY.md says so.
+                    Log.i(
+                        TAG_STAGE,
+                        "Copilot prompt not recognized (no changes), ${request.prompt.length} characters, " +
+                            "${SystemClock.elapsedRealtime() - started}ms"
+                    )
                 } else if (proposalAction != null) {
                     dispatch(proposalAction)
                     Log.i(
@@ -667,6 +1132,323 @@ fun HomeStage(
     val currentRunPrompt by rememberUpdatedState(runCopilotPrompt)
     val currentRunScenario by rememberUpdatedState(runScenario)
 
+    suspend fun computeComparison(
+        exchange: AiExchange,
+        proposal: DiagnosisProposal?,
+        snapshot: SpatialSpecState
+    ) {
+        val offline = runCatching {
+            OfflineGeometryCopilotClient().generatePlan(
+                SpatialCopilotRequest.fromState(snapshot, exchange.sentence)
+            )
+        }.getOrNull() ?: return
+        val comparison = AiCardText.comparison(snapshot, offline, proposal, exchange.sentence)
+        aiSession = reduceAiSession(aiSession, AiEvent.Compared(comparison))
+    }
+
+    fun dispatchRecorded(exchange: AiExchange, stateAtReplay: SpatialSpecState) {
+        val before = aiSession
+        val next = reduceAiSession(before, AiEvent.RecordedChosen(exchange))
+        if (next == before && before.phase == AiPhase.WAITING) return
+        aiSession = next
+        val entry = (recordedProposals + readyAnswers).firstOrNull { it.exchange() == exchange } ?: return
+        val action = entry.replay(stateAtReplay) ?: return
+        dispatch(action)
+        if (aiSession.wantsComparison) {
+            coroutineScope.launch {
+                computeComparison(exchange, action.proposal, stateAtReplay)
+            }
+        }
+    }
+
+    val handleAiEvent: (AiCardEvent) -> Unit = handler@{ event ->
+        when (event) {
+            AiCardEvent.TurnOnPressed -> {
+                aiSession = reduceAiSession(aiSession, AiEvent.TurnOnPressed)
+            }
+
+            AiCardEvent.ConsentGiven -> {
+                AiPreferences.saveConsent(context, true)
+                aiSession = reduceAiSession(aiSession, AiEvent.ConsentGiven)
+                val transport = aiTransport
+                if (transport != null) {
+                    val judgeCodePresent = aiSession.judgeCode != null
+                    stopServiceCheck()
+                    aiHealthJob = coroutineScope.launch {
+                        val failure = runHealthCheck(transport, judgeCodePresent, AI_HEALTH_TIMEOUT_MS)
+                        aiSession = reduceAiSession(aiSession, AiEvent.ServiceChecked(failure))
+                    }
+                }
+            }
+
+            AiCardEvent.ConsentDeclined -> {
+                AiPreferences.saveConsent(context, false)
+                aiSession = reduceAiSession(aiSession, AiEvent.ConsentDeclined)
+            }
+
+            AiCardEvent.TurnedOff -> {
+                aiJob?.cancel()
+                aiJob = null
+                stopServiceCheck()
+                AiPreferences.saveConsent(context, false)
+                aiSession = reduceAiSession(aiSession, AiEvent.TurnedOff)
+                aiSentRequestJson = null
+                if (latestState.pendingProposal?.ai != null) dispatch(SpatialAction.DismissCopilotProposal)
+            }
+
+            is AiCardEvent.LevelChosen -> {
+                aiSession = reduceAiSession(aiSession, AiEvent.LevelChosen(event.level))
+            }
+
+            is AiCardEvent.JudgeCodeSaved -> {
+                stopServiceCheck()
+                AiPreferences.saveJudgeCode(context, event.code)
+                aiSession = reduceAiSession(aiSession, AiEvent.JudgeCodeSaved(event.code))
+            }
+
+            is AiCardEvent.AskPressed -> {
+                val transport = aiTransport ?: return@handler
+                when (val start = startAiAsk(aiSession, AiEvent.AskPressed(event.requestJson, event.nowMs))) {
+                    is AiAskStart.NotSent -> aiSession = start.session
+                    is AiAskStart.Send -> {
+                        stopServiceCheck()
+                        aiSession = start.session
+                        aiSentRequestJson = event.requestJson
+                        val attempt = aiSession.attempt
+                        val level = aiSession.level
+                        val judgeCode = aiSession.judgeCode
+                        val sentence = runCatching {
+                            PureKotlinJson.parse(event.requestJson)
+                                .asObjectOrThrow("request")
+                                .requireString("sentence")
+                        }.getOrDefault("")
+                        aiJob?.cancel()
+                        aiJob = coroutineScope.launch {
+                            val startedAtMs = SystemClock.elapsedRealtime()
+                            val result = try {
+                                withTimeoutOrNull(AI_CLIENT_TIMEOUT_MS) {
+                                    transport.propose(event.requestJson, judgeCode)
+                                } ?: AiRelayResult.Failure(AiFailure.TimedOutClient)
+                            } catch (cancelled: CancellationException) {
+                                Log.i(
+                                    TAG_STAGE,
+                                    AiRelayLog.line(
+                                        attempt = attempt,
+                                        outcome = "CANCELLED",
+                                        http = null,
+                                        elapsedMs = SystemClock.elapsedRealtime() - startedAtMs,
+                                        requestId = null,
+                                        verdict = null
+                                    )
+                                )
+                                throw cancelled
+                            } catch (_: Throwable) {
+                                AiRelayResult.Failure(AiFailure.ServiceUnreachable)
+                            }
+                            val elapsedMs = SystemClock.elapsedRealtime() - startedAtMs
+                            when (result) {
+                                is AiRelayResult.Failure -> {
+                                    Log.i(
+                                        TAG_STAGE,
+                                        AiRelayLog.line(
+                                            attempt = attempt,
+                                            outcome = AiRelayLog.outcome(result.failure),
+                                            http = null,
+                                            elapsedMs = elapsedMs,
+                                            requestId = null,
+                                            verdict = null
+                                        )
+                                    )
+                                    aiSession = reduceAiSession(
+                                        aiSession,
+                                        AiEvent.Failed(attempt, result.failure)
+                                    )
+                                }
+                                is AiRelayResult.Answer -> {
+                                    when (val parsed = ChangeRequestParser.parse(result.envelope.modelOutput)) {
+                                        is ChangeRequestParse.Invalid -> {
+                                            Log.i(
+                                                TAG_STAGE,
+                                                AiRelayLog.line(
+                                                    attempt = attempt,
+                                                    outcome = "INVALID_PROPOSAL",
+                                                    http = 200,
+                                                    elapsedMs = elapsedMs,
+                                                    requestId = result.envelope.requestId,
+                                                    verdict = null
+                                                )
+                                            )
+                                            aiSession = reduceAiSession(
+                                                aiSession,
+                                                AiEvent.Failed(attempt, AiFailure.InvalidProposal)
+                                            )
+                                        }
+                                        is ChangeRequestParse.Ok -> {
+                                            val exchange = AiExchange(
+                                                source = AiSource.entries.first { it.wire == "LIVE" },
+                                                sentence = sentence,
+                                                level = level,
+                                                requestJson = event.requestJson,
+                                                envelope = result.envelope,
+                                                capturedAtUtc = Instant.now()
+                                                    .truncatedTo(ChronoUnit.SECONDS).toString()
+                                            )
+                                            val accepted = reduceAiSession(
+                                                aiSession,
+                                                AiEvent.Answered(attempt, exchange)
+                                            )
+                                            if (accepted != aiSession) {
+                                                aiSession = accepted
+                                                val verification = ProposalVerifier.verify(
+                                                    sentence,
+                                                    level,
+                                                    parsed.value
+                                                )
+                                                val stateAtAnswer = latestState
+                                                val action = AiProposalBuilder.build(
+                                                    state = stateAtAnswer,
+                                                    exchange = exchange,
+                                                    request = parsed.value,
+                                                    verification = verification
+                                                )
+                                                Log.i(
+                                                    TAG_STAGE,
+                                                    AiRelayLog.line(
+                                                        attempt = attempt,
+                                                        outcome = "OK",
+                                                        http = 200,
+                                                        elapsedMs = elapsedMs,
+                                                        requestId = result.envelope.requestId,
+                                                        verdict = action.proposal.ai?.verdict?.name
+                                                    )
+                                                )
+                                                dispatch(action)
+                                                if (aiSession.wantsComparison) {
+                                                    computeComparison(
+                                                        exchange,
+                                                        action.proposal,
+                                                        stateAtAnswer
+                                                    )
+                                                }
+                                            } else {
+                                                Log.i(
+                                                    TAG_STAGE,
+                                                    AiRelayLog.line(
+                                                        attempt = attempt,
+                                                        outcome = "IGNORED",
+                                                        http = 200,
+                                                        elapsedMs = elapsedMs,
+                                                        requestId = result.envelope.requestId,
+                                                        verdict = null
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            AiCardEvent.Cancel -> {
+                aiJob?.cancel()
+                aiJob = null
+                aiSession = reduceAiSession(aiSession, AiEvent.Interrupted)
+            }
+
+            is AiCardEvent.SameSentenceOffline -> {
+                val cleaned = AiRequestSerializer.cleanSentence(event.sentence)
+                if (cleaned.isNotEmpty()) {
+                    coroutineScope.launch {
+                        val snapshot = latestState
+                        val offline = runCatching {
+                            OfflineGeometryCopilotClient().generatePlan(
+                                SpatialCopilotRequest.fromState(snapshot, cleaned)
+                            )
+                        }.getOrNull() ?: return@launch
+                        val comparison = AiCardText.comparison(
+                            snapshot,
+                            offline,
+                            snapshot.pendingProposal,
+                            cleaned
+                        )
+                        aiSession = reduceAiSession(aiSession, AiEvent.Compared(comparison))
+                    }
+                }
+            }
+
+            is AiCardEvent.RecordedChosen -> {
+                val entry = (recordedProposals + readyAnswers).firstOrNull { it.id == event.id } ?: return@handler
+                dispatchRecorded(entry.exchange(), latestState)
+            }
+
+            AiCardEvent.ApplyProposal -> {
+                aiJob?.cancel()
+                aiJob = null
+                dispatch(SpatialAction.ConfirmCopilotProposal)
+                aiSession = reduceAiSession(aiSession, AiEvent.ProposalClosed)
+                aiSentRequestJson = null
+            }
+
+            AiCardEvent.DismissProposal -> {
+                dispatch(SpatialAction.DismissCopilotProposal)
+                aiSession = reduceAiSession(aiSession, AiEvent.ProposalClosed)
+                aiSentRequestJson = null
+            }
+
+            AiCardEvent.CloseProposal -> {
+                dispatch(SpatialAction.DismissCopilotProposal)
+                aiSession = reduceAiSession(aiSession, AiEvent.ProposalClosed)
+                aiSentRequestJson = null
+            }
+        }
+    }
+
+    val mainInputs = MainInputs(specState, aiSession, mainPath, searching = searchGoingOn != null, liveAvailable = aiTransport != null)
+
+    /** The only way out for a sentence of the card. It goes through the same handler as the button of the tools. */
+    fun sendFromTheCard(sentence: String) {
+        val request = MainScreen.request(mainInputs, sentence) ?: return
+        handleAiEvent(AiCardEvent.LevelChosen(DesignLevel.ALLOW_REDESIGN))
+        handleAiEvent(AiCardEvent.AskPressed(request, SystemClock.elapsedRealtime()))
+    }
+
+    val pressMain: (MainPress) -> Unit = { press ->
+        when (press) {
+            MainPress.Place -> if (hasSpatialPermissionNow()) requestSnapSurface() else requestScenePermission()
+            MainPress.SearchAgain -> requestRescan()
+            MainPress.StayWithoutTable -> if (specState.isSurfaceLocked) dispatch(SpatialAction.FloatInStage)
+            MainPress.AskTheAi -> if (!aiSession.geminiIsOn) handleAiEvent(AiCardEvent.TurnOnPressed)
+            is MainPress.Choose -> if (MainScreen.asksLive(mainInputs)) {
+                sendFromTheCard(press.request.sentence)
+            } else {
+                handleAiEvent(AiCardEvent.RecordedChosen(press.request.recordedId))
+            }
+            MainPress.ChooseTooMuch -> handleAiEvent(AiCardEvent.RecordedChosen(MainScreen.TOO_MUCH_ID))
+            is MainPress.Correct -> {
+                handleAiEvent(AiCardEvent.CloseProposal)
+                if (!aiSession.geminiIsOn) handleAiEvent(AiCardEvent.TurnOnPressed)
+            }
+            MainPress.Send -> sendFromTheCard(mainPath.draft)
+            MainPress.TurnOn -> handleAiEvent(AiCardEvent.ConsentGiven)
+            MainPress.NotNow -> handleAiEvent(AiCardEvent.ConsentDeclined)
+            MainPress.TurnOff -> handleAiEvent(AiCardEvent.TurnedOff)
+            MainPress.Cancel -> handleAiEvent(AiCardEvent.Cancel)
+            MainPress.Apply -> handleAiEvent(AiCardEvent.ApplyProposal)
+            MainPress.Close -> handleAiEvent(AiCardEvent.CloseProposal)
+            MainPress.ShowWhole -> MainScreen.wholeAgain(specState).forEach { dispatch(it) }
+            MainPress.ShowWhatFits -> MainScreen.whatFits(specState)?.second?.forEach { dispatch(it) }
+            MainPress.FirstDesign -> dispatch(SpatialAction.SetDesignVariant(DesignVariant.REV_A_BASELINE))
+            MainPress.StartAgain -> MainScreen.fromTheStart(specState).forEach { dispatch(it) }
+            MainPress.Save -> dispatch(SpatialAction.RequestSignOffExport)
+            MainPress.SavedSeen -> dispatch(SpatialAction.DismissSignOffCard)
+            MainPress.Replay, MainPress.Write, MainPress.TryLive, MainPress.Back, MainPress.ConsentDetails -> Unit
+        }
+        mainPath = mainPath.after(press)
+    }
+
     LaunchedEffect(specState.surfacePermissionState) {
         if (specState.surfacePermissionState != SurfacePermissionState.GRANTED) return@LaunchedEffect
         while (isActive) {
@@ -691,40 +1473,11 @@ fun HomeStage(
         onDispose { detach() }
     }
 
-    val pins = specState.measurementPins
-    val avnPin = pins.first { it.partId == PartId.AVIONICS_BAY }
-    val optPin = pins.first { it.partId == PartId.LIDAR_DOME }
-    val seatedDownAngleDeg = if (
-        viewerPoseKnown &&
-        specState.isSurfaceLocked &&
-        specState.detectedSurface.isDetected
-    ) {
-        SeatedViewHintPolicy.downAngleDegrees(
-            eyeHeightMeters = viewerEyeY,
-            tableTopY = specState.detectedSurface.elevationYMeters,
-            viewerXMeters = viewerX,
-            viewerZMeters = viewerZ,
-            tableCenterXMeters = specState.detectedSurface.centerXMeters,
-            tableCenterZMeters = specState.detectedSurface.centerZMeters
-        )
-    } else {
-        0f
-    }
-    val showSeatedHint = SeatedViewHintPolicy.shouldShow(
-        isSeated = specState.isSurfaceLocked,
-        isSurfaceDetected = specState.detectedSurface.isDetected,
-        dismissed = seatedHintDismissed,
-        downAngleDegrees = seatedDownAngleDeg,
-        poseAvailable = viewerPoseKnown
-    )
-
-    LaunchedEffect(specState.isSurfaceLocked, specState.detectedSurface.surfaceId) {
-        seatedHintDismissed = false
-    }
-    LaunchedEffect(showSeatedHint, rigHolder.isInitialized) {
-        rigHolder.seatedHintEntity?.enabled = showSeatedHint
-    }
-
+    val avnPin = specState.measurementPins.first { it.partId == PartId.AVIONICS_BAY }
+    val optPin = specState.measurementPins.first { it.partId == PartId.LIDAR_DOME }
+    val geminiCardOpen = aiSession.phase != AiPhase.OFF || specState.pendingProposal?.ai != null
+    val tools = specState.engineerTools
+    val mainStage = if (tools) null else MainStage.of(mainInputs)
     SpatialView(
         modifier = Modifier
             .fillMaxSize()
@@ -776,19 +1529,13 @@ fun HomeStage(
                             entity = tapValue.targetEntity,
                             lookup = rigHolder.candidateMarkerSurfaceIds
                         )
-                        if (hitPart != null) {
-                            seatedHintDismissed = true
-                            currentDispatch(SpatialAction.UpdateHoverFocus(hitPart, modality))
-                            currentDispatch(SpatialAction.SelectPart(hitPart))
-                        } else if (hitCandidate != null) {
-                            currentDispatch(SpatialAction.SelectSurfaceCandidate(hitCandidate))
-                        } else if (isEntityInSet(tapValue.targetEntity, rigHolder.tabletopEntityIds)) {
-                            if (!latestState.isSurfaceLocked) {
-                                currentDispatch(SpatialAction.SnapToSurface())
-                            } else {
-                                currentDispatch(SpatialAction.SetSurfaceOffset(0f, 0f))
-                            }
-                        }
+                        TapPolicy.actions(
+                            hitPart = hitPart,
+                            hitCandidateId = hitCandidate,
+                            hitTabletop = isEntityInSet(tapValue.targetEntity, rigHolder.tabletopEntityIds),
+                            state = latestState,
+                            modality = modality
+                        ).forEach { currentDispatch(it) }
                     }
                 )
             }
@@ -796,62 +1543,40 @@ fun HomeStage(
                 detectSpatialDragGesture(
                     context = context,
                     targetedToEntity = TargetEntity.any(),
+                    // The end of the drag before may never have been heard.
+                    onDragStart = { _, _ -> releaseGuard.end() },
+                    onDragEnd = {
+                        releaseGuard.end()
+                        busyHand.lets(SystemClock.elapsedRealtime())
+                        settleTheCard(rigHolder)
+                    },
+                    onDragCancel = {
+                        releaseGuard.end()
+                        busyHand.lets(SystemClock.elapsedRealtime())
+                        settleTheCard(rigHolder)
+                    },
                     onDrag = { dragValue ->
+                        busyHand.presses(SystemClock.elapsedRealtime())
                         if (isScaleGestureActive) return@detectSpatialDragGesture
-                        val modality = dragValue.interactionKind.toSpatialInputModality()
-                        val hitTabletop = isEntityInSet(dragValue.targetEntity, rigHolder.tabletopEntityIds)
-                        val hitPart = resolvePartFromTappedEntity(
-                            entity = dragValue.targetEntity,
-                            lookup = rigHolder.entityIdToPart
-                        )
-                        if (hitPart != null || hitTabletop) {
-                            seatedHintDismissed = true
+                        val step = releaseGuard.next(DragStep(dragValue.dragAmount.x, dragValue.dragAmount.y, dragValue.dragAmount.z))
+                            ?: return@detectSpatialDragGesture
+                        val pull = releaseGuard.holds {
+                            DragPolicy.pull(
+                                hitPart = resolvePartFromTappedEntity(dragValue.targetEntity, rigHolder.entityIdToPart),
+                                hitCandidateId = resolveSurfaceCandidateId(dragValue.targetEntity, rigHolder.candidateMarkerSurfaceIds),
+                                hitTabletop = isEntityInSet(dragValue.targetEntity, rigHolder.tabletopEntityIds),
+                                hitNothing = dragValue.targetEntity == null,
+                                state = latestState
+                            )
                         }
-                        if (hitPart == PartId.AVIONICS_BAY && !hitTabletop) {
-                            val (dx, dyVertical) = SpatialGestureMapper.mapDragToSurfaceMeters(
-                                dx = dragValue.dragAmount.x,
-                                dy = dragValue.dragAmount.y,
-                                dz = 0f
-                            )
-                            if (abs(dx) > 0.0002f || abs(dyVertical) > 0.0002f) {
-                                currentDispatch(
-                                    SpatialAction.ManuallyMoveAvionics(
-                                        deltaXMeters = dx,
-                                        deltaYMeters = dyVertical,
-                                        modality = modality
-                                    )
-                                )
-                            }
-                        } else if (hitTabletop || (latestState.isSurfaceLocked && latestState.spatialDragMode == SpatialDragMode.SURFACE_SLIDE)) {
-                            val (dx, dz) = SpatialGestureMapper.mapDragToSurfaceMeters(
-                                dx = dragValue.dragAmount.x,
-                                dy = dragValue.dragAmount.y,
-                                dz = dragValue.dragAmount.z
-                            )
-                            if (abs(dx) > 0.0005f || abs(dz) > 0.0005f) {
-                                currentDispatch(
-                                    SpatialAction.TranslateOnSurface(
-                                        deltaXMeters = dx,
-                                        deltaZMeters = dz,
-                                        modality = modality
-                                    )
-                                )
-                            }
-                        } else if (hitPart != null || dragValue.targetEntity == null) {
-                            val (dYaw, dPitch) = SpatialGestureMapper.mapDragToOrbitDeg(
-                                dx = dragValue.dragAmount.x,
-                                dy = dragValue.dragAmount.y
-                            )
-                            if (abs(dYaw) > 0.15f || abs(dPitch) > 0.15f) {
-                                currentDispatch(
-                                    SpatialAction.ManipulateOrbit(
-                                        deltaYawDeg = dYaw,
-                                        deltaPitchDeg = dPitch,
-                                        modality = modality
-                                    )
-                                )
-                            }
-                        }
+                        DragPolicy.step(
+                            pull = pull,
+                            step = step,
+                            toHead = rigHolder.panelLayout?.pivot?.takeIf { viewerPoseTracker.poseAvailable }?.let { viewerPoseTracker.head.position - it },
+                            state = latestState,
+                            modality = dragValue.interactionKind.toSpatialInputModality(),
+                            drag = releaseGuard.drag
+                        )?.let { currentDispatch(it) }
                     }
                 )
             }
@@ -860,14 +1585,25 @@ fun HomeStage(
                     context = context,
                     targetedToEntity = TargetEntity.any(),
                     onScaleStart = {
-                        isScaleGestureActive = true
-                        seatedHintDismissed = true
+                        // Without the tools the module keeps its true size, and the first hand goes on with what it holds.
+                        if (latestState.engineerTools) {
+                            isScaleGestureActive = true
+                            // A step of the first hand still waiting would be added to the drag that follows this gesture.
+                            releaseGuard.end()
+                        }
                     },
-                    onScaleEnd = { isScaleGestureActive = false },
-                    onScaleCancel = { isScaleGestureActive = false },
+                    onScaleEnd = {
+                        isScaleGestureActive = false
+                        busyHand.lets(SystemClock.elapsedRealtime())
+                    },
+                    onScaleCancel = {
+                        isScaleGestureActive = false
+                        busyHand.lets(SystemClock.elapsedRealtime())
+                    },
                     onScale = { scaleValue ->
+                        busyHand.presses(SystemClock.elapsedRealtime())
                         val factor = scaleValue.scaleValue
-                        if (factor.isFinite() && abs(factor - 1.0f) > 0.004f) {
+                        if (isScaleGestureActive && factor.isFinite() && abs(factor - 1.0f) > 0.004f) {
                             val modality = scaleValue.rightInteractionKind.toSpatialInputModality()
                             currentDispatch(
                                 SpatialAction.ScaleAssemblyBy(
@@ -880,33 +1616,66 @@ fun HomeStage(
                 )
             },
         update = { _, _ ->
-            applyStateToRig(specState, rigHolder)
+            applyStateToRig(
+                state = specState,
+                holder = rigHolder,
+                head = if (viewerPoseKnown) viewerPoseTracker.head else null,
+                lookDownGuideVisible = lookDownGuideVisible,
+                panelsShown = panelsShown,
+                geminiCardOpen = geminiCardOpen,
+                main = mainStage,
+                handBusy = busyHand.isBusy(SystemClock.elapsedRealtime())
+            )
         },
         attachments = {
-            AttachmentPanel(id = ATTACHMENT_HEADER) {
+            pressablePanel(id = MAIN_ATTACHMENTS.getValue(MainPanel.CARD), hand = busyHand, shown = !tools) {
+                mainStage?.let { MainCardPanel(it.card, mainPath, aiSession.startedAtMs, pressMain, { text -> mainPath = mainPath.copy(draft = text) }, { on -> dispatch(SpatialAction.SetEngineerTools(on)) }) }
+            }
+            for ((index, panel) in listOf(MainPanel.CABLE_LABEL, MainPanel.LIDAR_LABEL).withIndex()) {
+                AttachmentPanel(id = MAIN_ATTACHMENTS.getValue(panel)) {
+                    mainStage?.labels?.getOrNull(index)?.let { GapLabelPanel(it, panel) } ?: NothingHere()
+                }
+            }
+            AttachmentPanel(id = MAIN_ATTACHMENTS.getValue(MainPanel.EDGE_LABEL)) {
+                mainStage?.scene?.edge?.let { EdgeLabelPanel(it.distance) } ?: NothingHere()
+            }
+            for ((panel, words) in listOf(MainPanel.PULL to MainScreen.PULL, MainPanel.SLIDE to MainScreen.SLIDE)) {
+                AttachmentPanel(id = MAIN_ATTACHMENTS.getValue(panel)) {
+                    if (mainStage != null && panel in mainStage.shown) PillPanel(panel, words) else NothingHere()
+                }
+            }
+            pressablePanel(id = ATTACHMENT_HEADER, hand = busyHand, shown = tools) {
                 StageHeaderBanner(state = specState, onAction = dispatch)
             }
-            AttachmentPanel(id = ATTACHMENT_ONBOARDING) {
+            AttachmentPanel(id = ATTACHMENT_VERDICT) {
+                SceneVerdict3DPanel(verdict = mainStage?.sign ?: signOnTheWay?.before ?: SceneVerdictPolicy.evaluate(specState))
+            }
+            pressablePanel(id = ATTACHMENT_ONBOARDING, hand = busyHand, shown = tools) {
                 SpatialOnboardingBanner(
                     onRequestPermission = requestScenePermission,
                     onDismiss = { dispatch(SpatialAction.DismissOnboarding) }
                 )
             }
-            AttachmentPanel(id = ATTACHMENT_SIGNOFF_CARD) {
+            pressablePanel(id = ATTACHMENT_SIGNOFF_CARD, hand = busyHand, shown = tools) {
                 SignOffBriefConfirmationCard(
                     brief = specState.lastSignOffBrief ?: defaultPreviewSignOff,
                     onDismiss = { dispatch(SpatialAction.DismissSignOffCard) }
                 )
             }
-            AttachmentPanel(id = ATTACHMENT_GAZE_BAR) {
+            AttachmentPanel(id = ATTACHMENT_LOOK_DOWN_GUIDE) {
+                LookDownGuidePanel(shown = lookDownGuideVisible)
+            }
+            pressablePanel(id = ATTACHMENT_GAZE_BAR, hand = busyHand, shown = tools) {
                 GazeAndSurfaceControlBar(
                     state = specState,
                     onAction = dispatch,
                     onRequestScenePermission = requestScenePermission,
-                    onScanSurface = requestSnapSurface
+                    onScanSurface = requestSnapSurface,
+                    panelsShown = panelsShown,
+                    onPanelsShownChange = { panelsShown = it }
                 )
             }
-            AttachmentPanel(id = ATTACHMENT_INSPECTOR) {
+            pressablePanel(id = ATTACHMENT_INSPECTOR, hand = busyHand, shown = tools) {
                 InspectorPanel(
                     state = specState,
                     onAction = dispatch,
@@ -915,7 +1684,7 @@ fun HomeStage(
                     onRescanSurface = requestRescan
                 )
             }
-            AttachmentPanel(id = ATTACHMENT_COPILOT) {
+            pressablePanel(id = ATTACHMENT_COPILOT, hand = busyHand, shown = tools) {
                 CopilotPanel(
                     state = specState,
                     scenarios = planner.presetScenarios,
@@ -924,39 +1693,29 @@ fun HomeStage(
                     onRunPrompt = { promptText -> runCopilotPrompt(promptText, null) },
                     isPlanning = isPlanning,
                     onExportSignOff = { dispatch(SpatialAction.RequestSignOffExport) },
-                    showDebugGeminiControls = CopilotPlannerFactory.SUPPORTS_LIVE_GEMINI,
-                    debugGeminiConsent = debugGeminiConsent,
-                    debugRelayTokenPresent = debugRelayTokenPresent,
-                    onToggleDebugGeminiConsent = { enabled ->
-                        CopilotPlannerFactory.saveConsent(context, enabled)
-                        debugGeminiConsent = enabled
-                        copilotJob?.cancel()
-                        Log.i(
-                            TAG_STAGE,
-                            "COPILOT_CONSENT enabled=$enabled relayTokenPresent=" +
-                                "${CopilotPlannerFactory.relayTokenPresent(context)} " +
-                                "mode=${if (enabled && CopilotPlannerFactory.relayTokenPresent(context)) "LIVE_GEMINI_DEBUG_RELAY" else "OFFLINE_COMPUTED"}"
-                        )
-                    }
+                    aiState = AiCardState(
+                        session = aiSession,
+                        liveAvailable = aiTransport != null,
+                        fakeRelay = aiFakeRelay,
+                        recorded = recordedProposals,
+                        isPlanning = isPlanning,
+                        sentRequestJson = aiSentRequestJson
+                    ),
+                    onAiEvent = handleAiEvent,
+                    promptDraft = promptDraft,
+                    onPromptDraft = { promptDraft = it }
                 )
             }
-            AttachmentPanel(id = ATTACHMENT_PIN_AVN) {
+            pressablePanel(id = ATTACHMENT_PIN_AVN, hand = busyHand, shown = tools) {
                 MeasurementPinCalloutCard(
                     pin = avnPin,
                     onSelectPart = { dispatch(SpatialAction.SelectPart(avnPin.partId)) }
                 )
             }
-            AttachmentPanel(id = ATTACHMENT_PIN_OPT) {
+            pressablePanel(id = ATTACHMENT_PIN_OPT, hand = busyHand, shown = tools) {
                 MeasurementPinCalloutCard(
                     pin = optPin,
                     onSelectPart = { dispatch(SpatialAction.SelectPart(optPin.partId)) }
-                )
-            }
-            AttachmentPanel(id = ATTACHMENT_SEATED_HINT) {
-                SeatedHintCard(
-                    downAngleDegrees = seatedDownAngleDeg,
-                    poseAvailable = viewerPoseKnown,
-                    onDismiss = { seatedHintDismissed = true }
                 )
             }
         },
@@ -1092,6 +1851,42 @@ fun HomeStage(
                 "ORBITAL-DOCK-M4 mesh pipeline ready: ${UsdzAssetCatalog.formatMeshBadge(loadedUsdzParts.size)}"
             )
 
+            // Pending Gemini proposal ghosts: created once after the five parts, children of the
+            // pivot, with transparent unlit material and no collision or interaction.
+            listOf(PartId.AVIONICS_BAY, PartId.LIDAR_DOME).forEach { ghostPartId ->
+                val dims = SpatialSpecCatalog.requirePart(
+                    ghostPartId,
+                    DesignVariant.REV_A_BASELINE
+                ).dimensionsMeters
+                val ghostMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+                    setBaseColor(AiGhostPolicy.VERIFIED_COLOR.toColor4())
+                    setOpacity(AiGhostPolicy.VERIFIED_COLOR.a)
+                    setDepthWrite(false)
+                }
+                val ghostEntity = ModelEntity(
+                    MeshResource.createBox(dims.toVector3(), 0.008f),
+                    ghostMaterial
+                ).apply {
+                    setName("ai_ghost_${ghostPartId.name.lowercase(Locale.US)}")
+                    enabled = false
+                }
+                val frameMaterial = UnlitMaterial.create(BlendingMode.OPAQUE).apply {
+                    setBaseColor(AiGhostPolicy.VERIFIED_COLOR.copy(a = 1f).toColor4())
+                }
+                AiGhostPolicy.edges(dims).forEach { (centre, size) ->
+                    val bar = ModelEntity(MeshResource.createBox(size.toVector3(), 0.0005f), frameMaterial)
+                    bar.components[TransformComponent::class.java]?.setPosition(centre.toVector3())
+                    ghostEntity.addChild(bar)
+                }
+                pivot.addChild(ghostEntity)
+                rigHolder.aiGhostRigs[ghostPartId] = AiGhostRig(
+                    partId = ghostPartId,
+                    entity = ghostEntity,
+                    material = ghostMaterial,
+                    frameMaterial = frameMaterial
+                )
+            }
+
             // Build interactive 3D Cross-Section Laser Plane gizmo
             val sectionRig = buildSectionPlaneRig()
             pivot.addChild(sectionRig.rootNode)
@@ -1131,20 +1926,40 @@ fun HomeStage(
             pivot.addChild(hoverHalo)
             rigHolder.gazeFocusHalo = hoverHalo
 
+            rigHolder.mainMarks = MainMarksRig(pivot, content)
+            for ((panel, id) in MAIN_ATTACHMENTS) {
+                attachments.entity(id = id)?.apply {
+                    enabled = false
+                    content.addEntity(this)
+                    rigHolder.mainPanels[panel] = this
+                }
+            }
+
             // Place synchronized spatial PicoTheme cockpit panels with frustum comfort margin
             attachments.entity(id = ATTACHMENT_HEADER)?.apply {
                 components[TransformComponent::class.java]?.apply {
                     setPosition(Vector3(-0.02f, 2.05f, -1.48f))
-                    setEulerAngles(EulerAngles(8f, 0f, 0f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.HEADER))
                 }
                 content.addEntity(this)
                 rigHolder.headerEntity = this
             }
 
+            attachments.entity(id = ATTACHMENT_VERDICT)?.apply {
+                components[TransformComponent::class.java]?.apply {
+                    setPosition(Vector3(-0.02f, 1.85f, -1.48f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.VERDICT))
+                    setScaleVector(Vector3(1.35f, 1.35f, 1.35f))
+                }
+                enabled = false
+                content.addEntity(this)
+                rigHolder.verdictEntity = this
+            }
+
             attachments.entity(id = ATTACHMENT_ONBOARDING)?.apply {
                 components[TransformComponent::class.java]?.apply {
                     setPosition(Vector3(-0.02f, 1.85f, -1.48f))
-                    setEulerAngles(EulerAngles(7f, 0f, 0f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.ONBOARDING))
                 }
                 enabled = specState.showOnboarding && !specState.showSignOffCard
                 content.addEntity(this)
@@ -1154,17 +1969,26 @@ fun HomeStage(
             attachments.entity(id = ATTACHMENT_SIGNOFF_CARD)?.apply {
                 components[TransformComponent::class.java]?.apply {
                     setPosition(Vector3(-0.02f, 1.88f, -1.48f))
-                    setEulerAngles(EulerAngles(6f, 0f, 0f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.SIGN_OFF))
                 }
                 enabled = specState.showSignOffCard && specState.lastSignOffBrief != null
                 content.addEntity(this)
                 rigHolder.signOffCardEntity = this
             }
 
+            attachments.entity(id = ATTACHMENT_LOOK_DOWN_GUIDE)?.apply {
+                components[TransformComponent::class.java]?.apply {
+                    setPosition(Vector3(0f, 1.40f, -1.43f))
+                }
+                enabled = false
+                content.addEntity(this)
+                rigHolder.lookDownGuideEntity = this
+            }
+
             attachments.entity(id = ATTACHMENT_GAZE_BAR)?.apply {
                 components[TransformComponent::class.java]?.apply {
                     setPosition(Vector3(-0.02f, 0.92f, -1.48f))
-                    setEulerAngles(EulerAngles(-8f, 0f, 0f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.GAZE_BAR))
                 }
                 content.addEntity(this)
                 rigHolder.gazeBarEntity = this
@@ -1173,7 +1997,7 @@ fun HomeStage(
             attachments.entity(id = ATTACHMENT_INSPECTOR)?.apply {
                 components[TransformComponent::class.java]?.apply {
                     setPosition(Vector3(-0.62f, 1.43f, -1.48f))
-                    setEulerAngles(EulerAngles(0f, 18f, 0f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.INSPECTOR))
                 }
                 content.addEntity(this)
                 rigHolder.inspectorEntity = this
@@ -1182,7 +2006,7 @@ fun HomeStage(
             attachments.entity(id = ATTACHMENT_COPILOT)?.apply {
                 components[TransformComponent::class.java]?.apply {
                     setPosition(Vector3(0.56f, 1.43f, -1.48f))
-                    setEulerAngles(EulerAngles(0f, -18f, 0f))
+                    setEulerAngles(defaultPanelEuler(CockpitPanelId.COPILOT))
                 }
                 content.addEntity(this)
                 rigHolder.copilotEntity = this
@@ -1200,17 +2024,6 @@ fun HomeStage(
                 rigHolder.pinCalloutEntities[optPin.id] = this
             }
 
-            attachments.entity(id = ATTACHMENT_SEATED_HINT)?.apply {
-                components[TransformComponent::class.java]?.apply {
-                    setPosition(Vector3(0f, 1.60f, -1.48f))
-                    setEulerAngles(EulerAngles(0f, 0f, 0f))
-                    setScaleVector(Vector3(1.55f, 1.55f, 1.55f))
-                }
-                enabled = false
-                content.addEntity(this)
-                rigHolder.seatedHintEntity = this
-            }
-
             rigHolder.isInitialized = true
             val stageAudioAnchor = Entity().apply {
                 setName("stage_audio_anchor")
@@ -1221,13 +2034,47 @@ fun HomeStage(
                 soundEngine.attachToStageScene(stageAudioAnchor)
             }
             dispatch(SpatialAction.SyncMeshLoadStatus(loadedUsdzParts))
-            applyStateToRig(specState, rigHolder)
+            applyStateToRig(
+                state = specState,
+                holder = rigHolder,
+                head = if (viewerPoseKnown) viewerPoseTracker.head else null,
+                lookDownGuideVisible = lookDownGuideVisible,
+                panelsShown = panelsShown,
+                geminiCardOpen = geminiCardOpen,
+                main = mainStage,
+                handBusy = busyHand.isBusy(SystemClock.elapsedRealtime())
+            )
             Log.i(
                 TAG_STAGE,
                 "STAGE_USABLE_READY usdzParts=${loadedUsdzParts.size} panels=6 guidanceArrow=${rigHolder.guidanceArrowRig?.root != null}"
             )
         }
     )
+}
+
+/** What a panel holds while it is not shown: nothing to read, nothing to press, for a person or for a screen reader. */
+@Composable
+private fun NothingHere() = Box(Modifier.size(1.dp))
+
+/** A panel with something to press. It tells [hand] of each press, which the stage does not hear. */
+private fun AttachmentPanelBuilder.pressablePanel(id: String, hand: BusyHand, shown: Boolean, content: @Composable () -> Unit) {
+    AttachmentPanel(id = id) {
+        if (!shown) return@AttachmentPanel NothingHere()
+        Box(
+            propagateMinConstraints = true,
+            modifier = Modifier.pointerInput(hand) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val pointers = awaitPointerEvent(PointerEventPass.Initial).changes
+                        val now = SystemClock.elapsedRealtime()
+                        if (pointers.any { it.pressed }) hand.presses(now) else if (pointers.any { it.previousPressed }) hand.lets(now)
+                    }
+                }
+            }
+        ) {
+            content()
+        }
+    }
 }
 
 private val ContourSegmentMesh: MeshResource by lazy {
@@ -1321,7 +2168,8 @@ private fun updateContourLineRig(
 
 private fun updateGuidanceArrowRig(
     rig: ContourLineRig,
-    state: SpatialSpecState
+    state: SpatialSpecState,
+    head: HeadPose?
 ) {
     val far = state.surfaceFarTable
     val active = far != null &&
@@ -1333,20 +2181,19 @@ private fun updateGuidanceArrowRig(
         rig.segments.forEach { it.enabled = false }
         return
     }
-    val dx = far.centerXMeters - state.surfaceViewerX
-    val dz = far.centerZMeters - state.surfaceViewerZ
-    val distance = kotlin.math.hypot(dx.toDouble(), dz.toDouble()).toFloat().coerceAtLeast(0.1f)
-    val ux = dx / distance
-    val uz = dz / distance
-    // The floor plane sits roughly 0.35 m below the far tabletop in the emulator scenes.
-    val floorY = (far.elevationYMeters - 0.35f).coerceIn(0.05f, 0.60f)
-    // Floor arrow placed ahead on the ground; it keeps the true bearing toward the far table
-    // even when the target is far off-axis (bedroom table is ~78° left).
-    val baseX = state.surfaceViewerX + 0.30f
-    val baseZ = state.surfaceViewerZ - 3.00f
-    val length = 1.60f
-    val tipX = baseX + ux * length
-    val tipZ = baseZ + uz * length
+    val (start, tip) = FloorArrowPolicy.place(
+        viewer = head?.position ?: Vec3(state.surfaceViewerX, 0f, state.surfaceViewerZ),
+        headingDegrees = head?.let { ViewerPosePolicy.headingDegrees(it.forward, last = state.surfaceViewerHeadingDeg) }
+            ?: state.surfaceViewerHeadingDeg,
+        table = far
+    )
+    val baseX = start.x
+    val baseZ = start.z
+    val tipX = tip.x
+    val tipZ = tip.z
+    val length = kotlin.math.hypot((tipX - baseX).toDouble(), (tipZ - baseZ).toDouble()).toFloat()
+    val ux = (tipX - baseX) / length
+    val uz = (tipZ - baseZ) / length
     val headLength = 0.32f
     val chevronLength = 0.24f
     val armAngle = Math.toRadians(34.0).toFloat()
@@ -1392,7 +2239,7 @@ private fun updateGuidanceArrowRig(
         segment.enabled = true
         val yawDeg = Math.toDegrees(kotlin.math.atan2(-sdz.toDouble(), sdx.toDouble())).toFloat()
         segment.components[TransformComponent::class.java]?.apply {
-            setPosition(Vector3((ax + bx) * 0.5f, floorY, (az + bz) * 0.5f))
+            setPosition(Vector3((ax + bx) * 0.5f, start.y, (az + bz) * 0.5f))
             setScaleVector(Vector3(sLen, 1f, 1f))
             setEulerAngles(EulerAngles(0f, yawDeg, 0f))
         }
@@ -1545,6 +2392,34 @@ private suspend fun buildPartNodeRig(
         enabled = false
     }
     rootNode.addChild(clearanceShell)
+
+    // Explicit collision box per part: the USDZ collision shapes did not register on the emulator
+    // slice. The avionics bay uses an enlarged grab zone so direct drag reliably reaches it.
+    val grabSize = AvionicsGrabPolicy.grabZoneSize(spec.id, spec.dimensionsMeters)
+    val grabMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+        setBaseColor(Color4(0f, 0f, 0f, 0f))
+        setOpacity(0f)
+        setDepthWrite(false)
+    }
+    val grabZone = ModelEntity(
+        MeshResource.createBox(grabSize.toVector3(), 0.004f),
+        grabMaterial
+    ).apply {
+        setName("${spec.code}_grab_zone")
+        components.set(
+            CollisionComponent(
+                collisionShape = listOf(ShapeResource.createBox(grabSize.toVector3())),
+                physicsMaterial = PhysicsMaterialResource(),
+                collisionResponseMode = CollisionResponseMode.COLLIDER_FULL,
+                collisionFilter = CollisionFilter.COLLISION_FILTER_DEFAULT,
+                collisionInfoDetailLevel = CollisionInfoDetailLevel.BRIEF
+            )
+        )
+        components.set(InteractableComponent())
+        components.set(HoverEffectComponent())
+    }
+    rootNode.addChild(grabZone)
+    entityLookup[grabZone.id] = spec.id
 
     return PartNodeRig(
         partId = spec.id,
@@ -1833,11 +2708,28 @@ private fun addMechanicalAccentDetail(
     entityLookup[detailEntity.id] = spec.id
 }
 
-private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
+private fun applyStateToRig(
+    state: SpatialSpecState,
+    holder: SceneRigHolder,
+    head: HeadPose?,
+    lookDownGuideVisible: Boolean = false,
+    panelsShown: Boolean = true,
+    geminiCardOpen: Boolean = false,
+    main: MainStage? = null,
+    handBusy: Boolean = false
+) {
     if (!holder.isInitialized) return
+    holder.mainStage = main
 
-    holder.onboardingEntity?.enabled = state.showOnboarding && !state.showSignOffCard
-    holder.signOffCardEntity?.enabled = state.showSignOffCard && state.lastSignOffBrief != null
+    // Among the tools, the module, its sign and the command bar always stay: the bar holds the chip that brings the rest back.
+    val sidePanelsShown = main == null && CockpitPanelLayout.sidePanelsShown(panelsShown, seated = state.isSurfaceLocked)
+    holder.gazeBarEntity?.enabled = main == null
+    holder.headerEntity?.enabled = sidePanelsShown
+    holder.inspectorEntity?.enabled = sidePanelsShown
+    holder.copilotEntity?.enabled = sidePanelsShown
+
+    holder.onboardingEntity?.enabled = main == null && state.showOnboarding && !state.showSignOffCard
+    holder.signOffCardEntity?.enabled = main == null && state.showSignOffCard && state.lastSignOffBrief != null
 
     val pivotPos = state.effectivePivotMeters
     val clampedScale = SceneSurfaceCatalog.clampScale(state.assemblyScale)
@@ -1847,34 +2739,16 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
         setScaleVector(Vector3(clampedScale, clampedScale, clampedScale))
     }
 
-    // Panels and command bar follow the assembly anchor (no detached cockpit when seated low/away).
-    val panelDx = pivotPos.x - SceneSurfaceCatalog.FLOATING_PIVOT_X
-    val panelDy = pivotPos.y - SceneSurfaceCatalog.FLOATING_PIVOT_Y
-    val panelDz = pivotPos.z - SceneSurfaceCatalog.FLOATING_PIVOT_Z
-    val panelForward = if (state.isSurfaceLocked) 0.32f else 0f
-    fun movePanel(entity: Entity?, baseX: Float, baseY: Float, baseZ: Float, scale: Float = 1f) {
-        entity?.components?.get(TransformComponent::class.java)?.apply {
-            setPosition(Vector3(baseX + panelDx, baseY + panelDy, baseZ + panelDz + panelForward))
-            setScaleVector(Vector3(scale, scale, scale))
-        }
-    }
-    movePanel(holder.headerEntity, -0.02f, 2.05f, -1.48f, scale = 1.50f)
-    movePanel(holder.onboardingEntity, -0.02f, 1.85f, -1.48f, scale = 1.45f)
-    movePanel(holder.signOffCardEntity, -0.02f, 1.88f, -1.48f, scale = 1.45f)
-    if (state.isSurfaceLocked) {
-        movePanel(holder.inspectorEntity, -0.80f, 1.43f, -1.48f, scale = 1.55f)
-        movePanel(holder.copilotEntity, 0.68f, 1.43f, -1.48f, scale = 1.45f)
-        movePanel(holder.gazeBarEntity, -0.02f, 1.10f, -1.48f, scale = 1.60f)
-    } else {
-        movePanel(holder.inspectorEntity, -0.64f, 1.43f, -1.48f, scale = 1.44f)
-        movePanel(holder.copilotEntity, 0.46f, 1.39f, -1.48f, scale = 1.45f)
-        // Floating layout: bar sits below the copilot panel bottom row and the assembly foot.
-        movePanel(holder.gazeBarEntity, -0.02f, 0.86f, -1.48f, scale = 1.60f)
-    }
+    // Panels and command bar go where the module goes. On a table they also go after the head, by themselves (see glidePanels).
+    holder.verdictEntity?.enabled = main?.sign?.visible ?: SceneVerdictPolicy.evaluate(state).visible
+    holder.panelLayout = CockpitLayout(pivot = pivotPos, seated = state.isSurfaceLocked, reading = geminiCardOpen)
+    holder.panelStance = if (state.isSurfaceLocked) holder.panelStance ?: head?.let { PanelStance(it) } else null
 
     // 0. Update Horizontal CAD Tabletop & Magnetic Snap Reticle
     holder.tabletopSurfaceRig?.let { tabletop ->
-        tabletop.rootNode.enabled = state.isSurfaceLocked
+        // The reference tabletop is not a table of the room: only the tools show it.
+        tabletop.rootNode.enabled = state.isSurfaceLocked && (main == null || state.detectedSurface.isDetected)
+        tabletop.magneticReticleNode.enabled = main == null
         if (state.isSurfaceLocked) {
             val surf = state.detectedSurface
             tabletop.rootNode.components[TransformComponent::class.java]?.setPosition(
@@ -1894,16 +2768,17 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
             tabletop.magneticReticleNode.components[TransformComponent::class.java]?.setPosition(
                 Vector3(state.surfaceOffsetXMeters, 0.007f, state.surfaceOffsetZMeters)
             )
-            val reticleColor = if (state.surfaceSnappedToCenter) {
+            val reticleColor = if (state.surfaceSnappedToCenter || state.surfaceAutoPlaced) {
                 Color4(0.08f, 0.94f, 0.60f, 0.96f)
             } else {
                 Color4(0.16f, 0.88f, 1.0f, 0.94f)
             }
             tabletop.reticleMaterial.setBaseColor(reticleColor)
-            val contourColor = when (state.displayedRoomPlan.contourTone()) {
+            // « NOT HERE » is written by the wall on the usable line. The table itself is as good as before.
+            val contourColor = when (if (main != null && state.refusedHere) RoomPlanContourTone.DEFAULT else state.tableLineTone) {
                 RoomPlanContourTone.AMBER -> Color4(1.0f, 0.68f, 0.10f, 1.0f)
                 RoomPlanContourTone.RED -> Color4(0.94f, 0.16f, 0.16f, 1.0f)
-                RoomPlanContourTone.DEFAULT -> if (state.surfaceSnappedToCenter) {
+                RoomPlanContourTone.DEFAULT -> if (main != null || state.surfaceSnappedToCenter || state.surfaceAutoPlaced) {
                     Color4(0.10f, 0.92f, 0.68f, 1.0f)
                 } else {
                     Color4(0.14f, 0.86f, 1.0f, 1.0f)
@@ -1920,14 +2795,14 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
         }
     }
     holder.guidanceArrowRig?.let { arrowRig ->
-        updateGuidanceArrowRig(arrowRig, state)
+        updateGuidanceArrowRig(arrowRig, state, head)
     }
 
     // Highlight all valid TABLE candidates; selected is emerald, hovered violet, others cyan.
     holder.candidateMarkerSurfaceIds.clear()
     holder.surfaceCandidateMarkers.forEachIndexed { index, marker ->
-        val candidate = state.surfaceCandidates.getOrNull(index)
-        if (candidate == null || state.surfaceDiscoveryState != com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState.TABLE_READY) {
+        val candidate = state.tablesToPinch.getOrNull(index)
+        if (candidate == null) {
             marker.entity.enabled = false
             marker.contourRig.root.enabled = false
             marker.contourRig.segments.forEach { it.enabled = false }
@@ -1969,37 +2844,25 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
 
     // 1. Update all 5 aerospace sub-assemblies (Rev A/B position, section slice/mask, envelopes)
     holder.partRigs.forEach { (partId, rig) ->
+        val glide = holder.partGlides[partId]?.let { PartGlidePolicy.onItsWay(it, partId, state) }
+        if (glide == null && holder.partGlides.remove(partId) != null) holder.arrivalGhosts -= partId
         val activeSpec = state.partSpecFor(partId)
         val sectionSlice = state.sectionSliceFor(partId)
-        rig.rootNode.enabled = sectionSlice.visible
-        if (!sectionSlice.visible) {
+        val partShown = state.isPartVisible(partId)
+        rig.rootNode.enabled = partShown && sectionSlice.visible
+        if (!partShown || !sectionSlice.visible) {
             rig.clearanceShell.enabled = false
             return@forEach
         }
 
         val isSelected = partId == state.selectedPartId
         val isHovered = partId == state.hoveredPartId
-        val baseScale = when {
-            isSelected && isHovered -> 1.08f
-            isSelected -> 1.06f
-            isHovered -> 1.04f
-            else -> 1.0f
-        }
-        val baseOffset = state.worldOffsetFor(partId)
-
-        val slicedOffset = when (state.sectionAxis) {
-            SectionAxis.X_LATERAL -> baseOffset + Vec3(sectionSlice.localAxisShiftMeters, 0f, 0f)
-            SectionAxis.Y_AXIAL -> baseOffset + Vec3(0f, sectionSlice.localAxisShiftMeters, 0f)
-            SectionAxis.Z_FORE_AFT -> baseOffset + Vec3(0f, 0f, sectionSlice.localAxisShiftMeters)
-        }
-        val slicedScale = when (state.sectionAxis) {
-            SectionAxis.X_LATERAL -> Vector3(baseScale * sectionSlice.scaleFraction, baseScale, baseScale)
-            SectionAxis.Y_AXIAL -> Vector3(baseScale, baseScale * sectionSlice.scaleFraction, baseScale)
-            SectionAxis.Z_FORE_AFT -> Vector3(baseScale, baseScale, baseScale * sectionSlice.scaleFraction)
-        }
+        val renderScale = PartRenderScalePolicy.localScale(state, partId)
+        val slicedOffset = state.drawnOffsetFor(partId)
+        val slicedScale = Vector3(renderScale.x, renderScale.y, renderScale.z)
 
         rig.rootNode.components[TransformComponent::class.java]?.apply {
-            setPosition(slicedOffset.toVector3())
+            setPosition((glide?.place ?: slicedOffset).toVector3())
             setScaleVector(slicedScale)
         }
 
@@ -2010,9 +2873,16 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
             isSelected -> Color4(0.06f, 0.42f, 0.34f, 1.0f)
             else -> Color4(0.0f, 0.0f, 0.0f, 1.0f)
         }
-        rig.primaryMaterial?.setEmissiveColor(emissive)
+        val feedback = com.yannabadie.spatialspeccopilot.model.PartHighlightPolicy.evaluate(
+            mode = rig.meshMode,
+            isSelected = isSelected,
+            isHovered = isHovered
+        )
+        if (feedback.usesMaterialEmissive) {
+            rig.primaryMaterial?.setEmissiveColor(emissive)
+        }
 
-        val showEnvelope = state.shouldShowClearanceFor(partId)
+        val showEnvelope = main == null && state.shouldShowClearanceFor(partId)
         rig.clearanceShell.enabled = showEnvelope
         if (showEnvelope) {
             val envelopeColor = if (isWarn) {
@@ -2029,6 +2899,32 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
             rig.clearanceMaterial.setBaseColor(envelopeColor)
             rig.clearanceMaterial.setOpacity(targetOpacity)
         }
+    }
+
+    // 1b. Update pending Gemini proposal ghosts (position and colour come from the pure policy)
+    val ghostsByPart = AiGhostPolicy.evaluate(state).associateBy { it.partId }
+    holder.aiGhostRigs.forEach { (partId, rig) ->
+        val ghost = ghostsByPart[partId]
+        if (ghost == null) {
+            // Approved: the ghost waits for its part, and goes when the part is there.
+            val arriving = rig.entity.enabled && partId in holder.partGlides
+            rig.entity.enabled = arriving
+            if (arriving) {
+                holder.arrivalGhosts += partId
+                rig.entity.components[TransformComponent::class.java]?.setPosition(state.displayOffsetFor(partId).toVector3())
+            }
+            return@forEach
+        }
+        holder.arrivalGhosts -= partId
+        rig.entity.enabled = true
+        rig.entity.components[TransformComponent::class.java]?.apply {
+            setPosition(ghost.position.toVector3())
+            setEulerAngles(EulerAngles(0f, 0f, 0f))
+            setScaleVector(Vector3(1f, 1f, 1f))
+        }
+        rig.material.setBaseColor(ghost.color.toColor4())
+        rig.material.setOpacity(ghost.color.a)
+        rig.frameMaterial.setBaseColor(ghost.color.copy(a = 1f).toColor4())
     }
 
     // 2. Update 3D Cross-Section Laser Plane gizmo
@@ -2056,74 +2952,174 @@ private fun applyStateToRig(state: SpatialSpecState, holder: SceneRigHolder) {
     }
 
     // 3. Update 3D Measurement Pins & World-Space Floating Callout Cards
-    state.measurementPins.forEach { pin ->
-        val pinVisible = state.shouldShowPin(pin)
-        val pinColor = if (pin.status == ConstraintStatus.WARNING) {
-            Color4(1.0f, 0.56f, 0.08f, 0.96f)
-        } else {
-            Color4(0.08f, 0.92f, 0.58f, 0.96f)
-        }
-
-        holder.pinRigs[pin.id]?.let { pinRig ->
-            pinRig.rootNode.enabled = pinVisible
-            if (pinVisible) {
-                pinRig.beaconMaterial.setBaseColor(pinColor)
-                pinRig.anchorBeacon.components[TransformComponent::class.java]
-                    ?.setPosition(pin.worldAnchorOffset.toVector3())
-                pinRig.tipBeacon.components[TransformComponent::class.java]
-                    ?.setPosition(pin.worldCalloutOffset.toVector3())
-                val midpoint = (pin.worldAnchorOffset + pin.worldCalloutOffset) * 0.5f
-                pinRig.stalkEntity.components[TransformComponent::class.java]?.apply {
-                    setPosition(midpoint.toVector3())
-                    val zTilt = if (pin.partId == PartId.LIDAR_DOME) -52f else 18f
-                    setEulerAngles(EulerAngles(0f, 0f, zTilt))
-                }
-            }
-        }
-
-        holder.pinCalloutEntities[pin.id]?.let { calloutEntity ->
-            calloutEntity.enabled = pinVisible
-            if (pinVisible) {
-                val worldCallout = pivotLocalToWorld(
-                    local = pin.worldCalloutOffset,
-                    pivotPos = pivotPos,
-                    yawDeg = state.turntableYawDeg,
-                    pitchDeg = state.turntablePitchDeg,
-                    scale = clampedScale
-                )
-                val yCardShift = if (pin.partId == PartId.LIDAR_DOME) 0.045f else -0.045f
-                calloutEntity.components[TransformComponent::class.java]?.apply {
-                    setPosition(Vector3(worldCallout.x, worldCallout.y + yCardShift, worldCallout.z + 0.06f))
-                    setEulerAngles(EulerAngles(0f, 0f, 0f))
-                }
-            }
+    val pins = if (main == null) state.measurementPins.filter(state::shouldShowPin) else emptyList()
+    holder.pins = pins
+    holder.toRoom = { local -> pivotLocalToWorld(local, pivotPos, state.turntableYawDeg, state.turntablePitchDeg, clampedScale) }
+    for ((id, rig) in holder.pinRigs) {
+        val pin = pins.firstOrNull { it.id == id }
+        rig.rootNode.enabled = pin != null
+        holder.pinCalloutEntities[id]?.enabled = pin != null
+        if (pin != null) {
+            rig.beaconMaterial.setBaseColor(
+                if (pin.status == ConstraintStatus.WARNING) Color4(1.0f, 0.56f, 0.08f, 0.96f) else Color4(0.08f, 0.92f, 0.58f, 0.96f)
+            )
         }
     }
+    placePins(holder)
+    if (main == null) {
+        holder.mainMarks?.hide()
+        holder.mainPanels.values.forEach { it.enabled = false }
+    } else {
+        holder.mainMarks?.show(main.gaps, main.scene, main.scene.invites, onTable = main.scene.table != null)
+        for ((panel, entity) in holder.mainPanels) entity.enabled = panel in main.shown
+        if (!handBusy || holder.cardSpot == null) holder.cardSpot = MainScreenLayout.spot(main.scene, holder.panelStance?.eye, holder.cardSpot)
+    }
+    placePanels(holder)
 
     // 4. Update active 3D selection reticle & 3D Gaze/Hover focus halo
     val selectedSlice = state.sectionSliceFor(state.selectedPartId)
-    val selectedOffset = state.worldOffsetFor(state.selectedPartId)
-    holder.selectionReticle?.apply {
-        enabled = selectedSlice.visible
-        if (selectedSlice.visible) {
-            components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(selectedOffset.x, selectedOffset.y - 0.07f, selectedOffset.z))
-            }
-        }
-    }
+    val selectedPartShown = state.isPartVisible(state.selectedPartId)
+    val selectedOffset = state.displayOffsetFor(state.selectedPartId)
+    holder.ringed = state.selectedPartId to selectedOffset + Vec3(0f, -0.07f, 0f)
+    holder.selectionReticle?.enabled = main == null && selectedPartShown && selectedSlice.visible
 
     val hoveredPartId = state.hoveredPartId
-    holder.gazeFocusHalo?.apply {
-        if (hoveredPartId != null && state.sectionSliceFor(hoveredPartId).visible) {
-            val hoverOffset = state.worldOffsetFor(hoveredPartId)
-            enabled = true
-            components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(hoverOffset.x, hoverOffset.y - 0.055f, hoverOffset.z))
+    holder.haloed = hoveredPartId?.takeIf { main == null && state.isPartVisible(it) && state.sectionSliceFor(it).visible }
+        ?.let { it to state.displayOffsetFor(it) + Vec3(0f, -0.055f, 0f) }
+    holder.gazeFocusHalo?.enabled = holder.haloed != null
+    placeRings(holder)
+
+    updateLookDownGuideEntity(
+        holder,
+        visible = lookDownGuideVisible && state.isSurfaceLocked && state.detectedSurface.isDetected,
+        head = head
+    )
+}
+
+/** The ring of the selected part and the halo of the part under the gaze go with the drawing of their parts. */
+private fun placeRings(holder: SceneRigHolder) {
+    fun ModelEntity?.standWith(mark: Pair<PartId, Vec3>?) {
+        val (part, place) = mark ?: return
+        val left = holder.partGlides[part]?.left ?: Vec3(0f, 0f, 0f)
+        this?.components?.get(TransformComponent::class.java)?.setPosition((place + left).toVector3())
+    }
+    holder.selectionReticle.standWith(holder.ringed)
+    holder.gazeFocusHalo.standWith(holder.haloed)
+}
+
+/** So do the pins, and the points that their cards belong to. */
+private fun placePins(holder: SceneRigHolder) {
+    for (shown in holder.pins) {
+        val pin = PartGlidePolicy.drawn(shown, holder.partGlides)
+        val onTop = pin.partId == PartId.LIDAR_DOME
+        holder.pinRigs[pin.id]?.apply {
+            anchorBeacon.components[TransformComponent::class.java]?.setPosition(pin.worldAnchorOffset.toVector3())
+            tipBeacon.components[TransformComponent::class.java]?.setPosition(pin.worldCalloutOffset.toVector3())
+            stalkEntity.components[TransformComponent::class.java]?.apply {
+                setPosition(((pin.worldAnchorOffset + pin.worldCalloutOffset) * 0.5f).toVector3())
+                setEulerAngles(EulerAngles(0f, 0f, if (onTop) -52f else 18f))
             }
-        } else {
-            enabled = false
+        }
+        holder.cardPoints[pin.id] = holder.toRoom(pin.worldCalloutOffset) + Vec3(0f, if (onTop) 0.045f else -0.045f, 0f)
+    }
+}
+
+/** After `Apply`, draws the parts on their way to their new places, a step at each frame. The state changed before the first step. */
+private suspend fun glideParts(holder: SceneRigHolder) {
+    var last = withFrameNanos { it }
+    while (holder.partGlides.isNotEmpty()) {
+        withFrameNanos { now ->
+            // The frame that follows the press is long: the way must not be over before it is seen.
+            val step = minOf((now - last) / 1_000_000_000f, LONGEST_GLIDE_STEP_SECONDS)
+            last = now
+            for ((part, glide) in holder.partGlides.toMap()) {
+                val next = glide.copy(seconds = glide.seconds + step)
+                holder.partRigs[part]?.rootNode?.components?.get(TransformComponent::class.java)?.setPosition(next.place.toVector3())
+                if (next.landed) {
+                    holder.partGlides -= part
+                    if (holder.arrivalGhosts.remove(part)) holder.aiGhostRigs[part]?.entity?.enabled = false
+                } else {
+                    holder.partGlides[part] = next
+                }
+            }
+            placeRings(holder)
+            if (holder.pins.isNotEmpty()) {
+                placePins(holder)
+                placePanels(holder)
+            }
         }
     }
+}
+
+/** Takes the panels to their places for the head, a step at each frame, until they rest. The stage is not drawn again for it. */
+private suspend fun glidePanels(holder: SceneRigHolder, viewer: ViewerPoseTracker, hand: BusyHand) {
+    var last = withFrameNanos { it }
+    var moving = true
+    while (moving) {
+        moving = withFrameNanos { now ->
+            val stance = holder.panelStance ?: return@withFrameNanos false
+            val pivot = holder.panelLayout?.pivot ?: return@withFrameNanos false
+            val busy = hand.isBusy(SystemClock.elapsedRealtime())
+            val next = PanelStancePolicy.next(stance, viewer.head, pivot, seconds = (now - last) / 1_000_000_000f, handBusy = busy)
+            last = now
+            holder.panelStance = next
+            placePanels(holder)
+            !next.resting
+        }
+    }
+    settleTheCard(holder)
+}
+
+/** Puts the panels and the dimension cards that are shown at their places for the stance of the panels. */
+private fun placePanels(holder: SceneRigHolder) {
+    val layout = holder.panelLayout ?: return
+    val eye = holder.panelStance?.eye
+    fun Entity?.standAt(place: PanelPlace) {
+        this?.takeIf { it.enabled }?.components?.get(TransformComponent::class.java)?.apply {
+            val (pitch, yaw, roll) = place.euler
+            setPosition(place.position.toVector3())
+            setEulerAngles(EulerAngles(pitch, yaw, roll))
+            setScaleVector(Vector3(place.scale, place.scale, place.scale))
+        }
+    }
+    holder.mainStage?.let { main ->
+        val places = MainScreenLayout.places(main.scene, eye, holder.cardSpot ?: CardSpot.BESIDE_RIGHT)
+        for ((panel, place) in places) (if (panel == MainPanel.SIGN) holder.verdictEntity else holder.mainPanels[panel]).standAt(place)
+        holder.mainMarks?.face(main.scene, eye)
+        holder.mainMarks?.tie(main.points.mapNotNull { (panel, point) -> places[panel]?.let { Thread(it.position, point) } })
+        return
+    }
+    for ((id, place) in CockpitPanelLayout.places(layout, eye)) holder.panel(id).standAt(place)
+    for ((id, point) in holder.cardPoints) holder.pinCalloutEntities[id].standAt(CockpitPanelLayout.card(point, layout.pivot, eye))
+}
+
+/** The hand has let go, or the panels have come to rest: the card leaves its place if it hides something there. */
+private fun settleTheCard(holder: SceneRigHolder) {
+    val main = holder.mainStage ?: return
+    holder.cardSpot = MainScreenLayout.spot(main.scene, holder.panelStance?.eye, holder.cardSpot)
+    placePanels(holder)
+}
+
+private fun updateLookDownGuideEntity(holder: SceneRigHolder, visible: Boolean, head: HeadPose?) {
+    val entity = holder.lookDownGuideEntity ?: return
+    val pose = if (visible && head != null) LookDownGuidePolicy.panelPose(eye = head.position, forward = head.forward) else null
+    if (pose == null) {
+        entity.enabled = false
+        return
+    }
+    entity.components?.get(TransformComponent::class.java)?.apply {
+        setPosition(Vector3(pose.center.x, pose.center.y, pose.center.z))
+        setEulerAngles(EulerAngles(pose.pitchDegrees, pose.yawDegrees, 0f))
+        setScaleVector(
+            Vector3(LookDownGuidePolicy.PANEL_SCALE, LookDownGuidePolicy.PANEL_SCALE, LookDownGuidePolicy.PANEL_SCALE)
+        )
+    }
+    entity.enabled = true
+}
+
+private fun defaultPanelEuler(panel: CockpitPanelId): EulerAngles {
+    val (pitch, yaw, roll) = CockpitPanelLayout.defaultEuler(panel)
+    return EulerAngles(pitch, yaw, roll)
 }
 
 private fun pivotLocalToWorld(

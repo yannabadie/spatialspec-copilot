@@ -1,5 +1,6 @@
 package com.yannabadie.spatialspeccopilot.content
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,17 +28,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.ChipsDefaults
 import com.pico.spatial.ui.design.HorizontalDivider
+import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Slider
 import com.pico.spatial.ui.design.Text
@@ -48,14 +54,22 @@ import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.foundation.material.backgroundMaterial
 import com.pico.spatial.ui.platform.Material
 import com.yannabadie.spatialspeccopilot.copilot.CopilotScenarioPrompt
-import com.yannabadie.spatialspeccopilot.copilot.OfflineGeometryCases
+import com.yannabadie.spatialspeccopilot.copilot.ai.AiPhase
+import com.yannabadie.spatialspeccopilot.copilot.ai.takesSentences
+import com.yannabadie.spatialspeccopilot.model.ActiveLayoutPolicy
+import com.yannabadie.spatialspeccopilot.model.AvionicsGrabPolicy
+import com.yannabadie.spatialspeccopilot.model.aiLogSource
 import com.yannabadie.spatialspeccopilot.model.CopilotExecutionMode
 import com.yannabadie.spatialspeccopilot.model.CopilotIntentLogEntry
 import com.yannabadie.spatialspeccopilot.model.CopilotScenarioId
 import com.yannabadie.spatialspeccopilot.model.ConstraintStatus
 import com.yannabadie.spatialspeccopilot.model.DesignVariant
+import com.yannabadie.spatialspeccopilot.model.DiagnosisProposal
 import com.yannabadie.spatialspeccopilot.model.DiagnosisStatus
 import com.yannabadie.spatialspeccopilot.model.EngineeringSignOffBrief
+import com.yannabadie.spatialspeccopilot.model.GapNames
+import com.yannabadie.spatialspeccopilot.model.GeometryDiagnosisEngineConstants
+import com.yannabadie.spatialspeccopilot.model.LookDownGuidePolicy
 import com.yannabadie.spatialspeccopilot.model.infeasibleSummaryLine
 import com.yannabadie.spatialspeccopilot.model.MeasurementPinSpec
 import com.yannabadie.spatialspeccopilot.model.PartConstraint
@@ -65,12 +79,19 @@ import com.yannabadie.spatialspeccopilot.model.RoomPlanContourTone
 import com.yannabadie.spatialspeccopilot.model.contourTone
 import com.yannabadie.spatialspeccopilot.model.SectionAxis
 import com.yannabadie.spatialspeccopilot.model.SectionPartState
+import com.yannabadie.spatialspeccopilot.model.SceneGapLine
+import com.yannabadie.spatialspeccopilot.model.SceneSignLayout
+import com.yannabadie.spatialspeccopilot.model.SceneVerdict
+import com.yannabadie.spatialspeccopilot.model.SceneVerdictTone
 import com.yannabadie.spatialspeccopilot.model.SpatialAction
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecCatalog
+import com.yannabadie.spatialspeccopilot.model.SpatialSpecReducer
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecState
+import com.yannabadie.spatialspeccopilot.model.TableFitPlanner
 import com.yannabadie.spatialspeccopilot.scene.SpatialDragMode
 import com.yannabadie.spatialspeccopilot.scene.SpatialInputModality
 import com.yannabadie.spatialspeccopilot.scene.SurfacePlacementMode
+import com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState
 import com.yannabadie.spatialspeccopilot.scene.SurfacePermissionState
 import java.util.Locale
 import kotlin.math.abs
@@ -79,6 +100,7 @@ import kotlin.math.roundToInt
 private val EmeraldPassColor = Color(0xFF047857)
 private val EmeraldBrightBorder = Color(0xFF10B981)
 private val AmberWarnColor = Color(0xFFB45309)
+private val GapShortColor = Color(0xFF5F1D08)
 private val AmberBrightBorder = Color(0xFFF59E0B)
 private val CyanSectionColor = Color(0xFF0891B2)
 private val GazeFocusAccentColor = Color(0xFF7C3AED)
@@ -90,34 +112,32 @@ private val FreePromptSuggestions: List<Pair<String, String>> = listOf(
     "Verify Rev B" to "Simulate Rev B mitigated geometry at 40% explode with envelopes and 3D pins"
 )
 
-private fun shortTableFitRefusal(message: String): String {
-    val contourOverrun = Regex("overrun \\+([0-9.]+) m").find(message)?.groupValues?.getOrNull(1)
-    if (contourOverrun != null) {
-        return "exceeds contour by $contourOverrun m — reduce scale/explode"
-    }
-    val rectangleOverflow = Regex("by \\+([0-9.]+) m X / \\+([0-9.]+) m Z").find(message)
-    if (rectangleOverflow != null) {
-        val worst = maxOf(
-            rectangleOverflow.groupValues[1].toFloatOrNull() ?: 0f,
-            rectangleOverflow.groupValues[2].toFloatOrNull() ?: 0f
-        )
-        return String.format(Locale.US, "exceeds table edge by %.2f m — reduce scale/explode", worst)
-    }
-    return "exceeds table edge — reduce scale/explode"
+/** Why the last change was refused, as short as the inspector needs it. */
+internal fun shortTableFitRefusal(message: String): String =
+    refusalWithoutAnOverrun(message) ?: "${overrunIn(message)} — reduce scale/explode"
+
+/** The same for the bar under the module. */
+internal fun shortTableFitAlert(message: String): String = refusalWithoutAnOverrun(message) ?: overrunIn(message)
+
+private fun refusalWithoutAnOverrun(message: String): String? = message.take(140).takeIf {
+    listOf("isolation", "locked", "computed plan", "proposition", "slide refused").any { it in message.lowercase() }
 }
 
-private fun shortTableFitAlert(message: String): String {
-    val contourOverrun = Regex("overrun \\+([0-9.]+) m").find(message)?.groupValues?.getOrNull(1)
-    if (contourOverrun != null) return "contour overrun +$contourOverrun m"
-    val rectangleOverflow = Regex("by \\+([0-9.]+) m X / \\+([0-9.]+) m Z").find(message)
-    if (rectangleOverflow != null) {
-        val worst = maxOf(
-            rectangleOverflow.groupValues[1].toFloatOrNull() ?: 0f,
-            rectangleOverflow.groupValues[2].toFloatOrNull() ?: 0f
-        )
-        return String.format(Locale.US, "edge overflow +%.2f m", worst)
-    }
-    return "overrun"
+/** The largest overrun that a refusal gives, in metres, or only the edge when each one is under a centimetre. */
+private fun overrunIn(message: String): String =
+    listOf(Regex("overrun \\+([0-9.]+) m"), Regex("by \\+([0-9.]+) m X"), Regex("/ \\+([0-9.]+) m Z"))
+        .mapNotNull { it.find(message)?.groupValues?.get(1)?.toFloatOrNull() }.maxOrNull()
+        ?.let(TableFitPlanner::pastTheUsableEdge) ?: TableFitPlanner.PAST_THE_USABLE_EDGE
+
+/**
+ * What stands on the table sticks out of it although nobody asked for anything, as right after the module is placed: the table is too
+ * small, and nothing was refused. Null when the view fits, and after a refused change, which gives its own reason.
+ */
+internal fun tooBigForThisTable(state: SpatialSpecState): String? {
+    val fit = state.tableFit?.takeUnless { it.fits } ?: return null
+    if (state.tableFitRefusalMessage != null && state.tableFitRefusalMessage != SpatialSpecReducer.SEATED_VIEW_OVERFLOW_MESSAGE) return null
+    val shown = if (state.isolatedPartIds.isEmpty()) "The module" else "This view"
+    return String.format(Locale.US, "%s is too big for this %.2f × %.2f m table", shown, fit.tableWidthMeters, fit.tableDepthMeters)
 }
 
 @Composable
@@ -206,12 +226,12 @@ fun SpatialOnboardingBanner(
             )
             OnboardingStepTile(
                 stepTitle = "3 · Laser Cut & 3D Pins",
-                stepDetail = "Cyan slice & -10.5 / -20.0 mm gauges",
+                stepDetail = "See the gaps inside",
                 modifier = Modifier.weight(1f)
             )
             OnboardingStepTile(
                 stepTitle = "4 · Ask Copilot or Rev B",
-                stepDetail = "Free prompt or Rev B (+31.5 mm)",
+                stepDetail = "Fix the two gaps",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -251,9 +271,15 @@ private fun RoomPlanDiagnosisBanner(roomPlan: RoomPlanSummary) {
                 overflow = TextOverflow.Ellipsis
             )
         } else {
+            val modeTag = when (roomPlan.viewMode) {
+                com.yannabadie.spatialspeccopilot.model.RoomPlanViewMode.SECTION -> " · SECTION CUT"
+                com.yannabadie.spatialspeccopilot.model.RoomPlanViewMode.ISOLATE -> " · ISOLATE"
+                com.yannabadie.spatialspeccopilot.model.RoomPlanViewMode.NORMAL -> ""
+            }
             val tableLabel = String.format(
                 Locale.US,
-                "ROOM-CONSTRAINED PLAN · TABLE %.2f × %.2f m%s",
+                "ROOM-CONSTRAINED PLAN%s · TABLE %.2f × %.2f m%s",
+                modeTag,
                 roomPlan.tableWidthMeters ?: 0f,
                 roomPlan.tableDepthMeters ?: 0f,
                 if (roomPlan.contourAvailable) " (contour)" else ""
@@ -308,7 +334,7 @@ private fun RoomPlanDiagnosisBanner(roomPlan: RoomPlanSummary) {
                 if (roomPlan.overrunMeters > 0.0005f) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (roomPlan.refused) "REFUSED · OVERRUN" else "OVERRUN",
+                            text = "PAST USABLE EDGE",
                             color = Color(0xFFB91C1C),
                             style = PicoTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             maxLines = 1
@@ -332,6 +358,13 @@ private fun RoomPlanDiagnosisBanner(roomPlan: RoomPlanSummary) {
                 color = PicoTheme.colorScheme.labelSecondary,
                 style = PicoTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1
+            )
+            Text(
+                text = roomPlan.summaryLine,
+                color = PicoTheme.colorScheme.labelSecondary,
+                style = PicoTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -369,6 +402,83 @@ private fun OnboardingStepTile(
     }
 }
 
+internal fun sceneToneFill(tone: SceneVerdictTone): Color = when (tone) {
+    SceneVerdictTone.GREEN -> EmeraldPassColor
+    SceneVerdictTone.AMBER -> AmberWarnColor
+    SceneVerdictTone.RED -> Color(0xFFB91C1C)
+    SceneVerdictTone.NEUTRAL -> OfflinePillColor
+}
+
+/** Green once the clearance is met. A short one is darker than the amber sign it is written on. */
+internal fun sceneGapFill(gap: SceneGapLine): Color = if (gap.ok) EmeraldPassColor else GapShortColor
+
+@Composable
+fun SceneVerdict3DPanel(verdict: SceneVerdict) {
+    val fill = sceneToneFill(verdict.tone)
+    val shape = RoundedCornerShape(30.dp)
+    Box(
+        modifier = Modifier.size(SceneSignLayout.WIDTH_DP.dp, SceneSignLayout.PANEL_HEIGHT_DP.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .size(SceneSignLayout.WIDTH_DP.dp, SceneSignLayout.heightDp(verdict).dp)
+                .clip(shape)
+                .background(fill)
+                .border(2.dp, Color.White.copy(alpha = 0.88f), shape)
+                .padding(horizontal = SceneSignLayout.SIDE_PADDING_DP.dp, vertical = SceneSignLayout.EDGE_PADDING_DP.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = verdict.primary,
+                color = Color.White,
+                style = PicoTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = SceneSignLayout.titleSp(verdict).sp,
+                    lineHeight = SceneSignLayout.titleLineSp(verdict).sp
+                ),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            verdict.secondary?.let { secondary ->
+                Spacer(modifier = Modifier.height(SceneSignLayout.SOURCE_SPACE_DP.dp))
+                Text(
+                    text = secondary,
+                    color = Color.White.copy(alpha = 0.94f),
+                    style = PicoTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = SceneSignLayout.SOURCE_SP.sp,
+                        lineHeight = 25.sp
+                    ),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            verdict.gaps.forEach { gap ->
+                Spacer(modifier = Modifier.height(SceneSignLayout.GAP_SPACE_DP.dp))
+                Text(
+                    text = gap.text,
+                    color = Color.White,
+                    style = PicoTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = SceneSignLayout.GAP_SP.sp,
+                        lineHeight = 28.sp
+                    ),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(sceneGapFill(gap))
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun SignOffBriefConfirmationCard(
     brief: EngineeringSignOffBrief,
@@ -378,11 +488,10 @@ fun SignOffBriefConfirmationCard(
     val accentBorder = if (brief.signOffReady) EmeraldBrightBorder else AmberBrightBorder
     val statusFill = if (brief.signOffReady) EmeraldPassColor else AmberWarnColor
     val modeFill = if (brief.copilotMode == "LIVE") EmeraldPassColor else OfflinePillColor
-    val marginDisplay = brief.revisionComparison.evolutionSummary.replace("->", "→")
 
     Column(
         modifier = Modifier
-            .size(636.dp, 150.dp)
+            .size(660.dp, 196.dp)
             .clip(cardShape)
             .backgroundMaterial(true, Material.Thick)
             .border(1.5.dp, accentBorder, cardShape)
@@ -418,24 +527,11 @@ fun SignOffBriefConfirmationCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(statusFill)
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = brief.complianceStatus,
-                        color = Color.White,
-                        style = PicoTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
                         .background(modeFill)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = brief.copilotMode,
+                        text = brief.copilotModeOnScreen,
                         color = Color.White,
                         style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1
@@ -451,6 +547,32 @@ fun SignOffBriefConfirmationCard(
             }
         }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(statusFill)
+                .padding(bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = brief.partsOnScreen,
+                color = Color.White,
+                style = PicoTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                    lineHeight = 37.sp
+                ),
+                maxLines = 1
+            )
+            Text(
+                text = ActiveLayoutPolicy.CHECKED_GAPS,
+                color = Color.White,
+                style = PicoTheme.typography.labelMedium,
+                maxLines = 1
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -458,21 +580,15 @@ fun SignOffBriefConfirmationCard(
         ) {
             SignOffMetricTile(
                 title = "Clearance Margin Delta",
-                detail = marginDisplay,
+                detail = brief.activeMarginSummary,
                 detailColor = if (brief.signOffReady) EmeraldPassColor else AmberWarnColor,
-                modifier = Modifier.weight(1.80f)
+                modifier = Modifier.weight(1.90f)
             )
             SignOffMetricTile(
-                title = "Active · ${brief.activeRevisionShortCode}",
-                detail = "${brief.spatialState.explodePercent}% · ${brief.spatialState.surfaceMode.shortLabel}",
+                title = "Active · ${brief.spatialState.explodePercent}% · ${brief.spatialState.surfaceMode.shortLabel}",
+                detail = brief.activeLayoutLabel,
                 detailColor = PicoTheme.colorScheme.labelPrimary,
-                modifier = Modifier.weight(0.85f)
-            )
-            SignOffMetricTile(
-                title = "DSL Audit Trail",
-                detail = "${brief.dslEntryCount} DSL entries",
-                detailColor = PicoTheme.colorScheme.labelPrimary,
-                modifier = Modifier.weight(0.75f)
+                modifier = Modifier.weight(1.00f)
             )
         }
     }
@@ -504,8 +620,12 @@ private fun SignOffMetricTile(
         Text(
             text = detail,
             color = detailColor,
-            style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
+            style = PicoTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 19.sp
+            ),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -587,7 +707,7 @@ fun StageHeaderBanner(
                     }
                 }
                 StatusPill(
-                    text = "${state.activeGeometryCaseId ?: state.designVariant.shortCode} · ${summary.warningParts} WARN / ${summary.passingParts} PASS",
+                    text = ActiveLayoutPolicy.gapsRight(summary.passingParts, summary.totalParts),
                     status = if (summary.warningParts > 0) {
                         ConstraintStatus.WARNING
                     } else {
@@ -774,35 +894,29 @@ fun InspectorPanel(
             )
             val live = state.liveClearances
             CompactClearanceLine(
-                label = "R1 AVN↔CORE",
+                label = GapNames.title(GapNames.CABLE),
                 gapMm = live.avnCore.measuredGapMm,
                 marginMm = live.avnCore.marginMm,
                 requiredMm = live.avnCore.requiredMm,
                 status = live.avnCore.status
             )
             CompactClearanceLine(
-                label = "R2 OPT↔AVN",
+                label = GapNames.title(GapNames.LIDAR),
                 gapMm = live.optAvn.measuredGapMm,
                 marginMm = live.optAvn.marginMm,
                 requiredMm = live.optAvn.requiredMm,
                 status = live.optAvn.status
             )
             val fit = state.tableFit
-            val refusal = state.tableFitRefusalMessage
-            val surfaceLine = refusal?.let { "REFUSED · ${shortTableFitRefusal(it)}" }
+            val tooBig = tooBigForThisTable(state)
+            val refusal = state.tableFitRefusalMessage.takeIf { tooBig == null }
+            val surfaceLine = tooBig
+                ?: refusal?.let { "REFUSED · ${shortTableFitRefusal(it)}" }
                 ?: state.surfaceGuidanceText
                 ?: if (state.isNativeSurfaceDetected && !state.isSurfaceLocked) {
                     "TABLE READY — tap Snap Surface to seat"
                 } else null
                 ?: when {
-                fit != null && !fit.fits ->
-                    String.format(
-                        Locale.US,
-                        "TABLE %.2fx%.2f m · OVERFLOW +%.2f m · REFUSED",
-                        fit.tableWidthMeters,
-                        fit.tableDepthMeters,
-                        maxOf(fit.overflowXMeters, fit.overflowZMeters, fit.contourOverflowMeters)
-                    )
                 fit != null ->
                     String.format(
                         Locale.US,
@@ -815,19 +929,12 @@ fun InspectorPanel(
                     )
                 state.isNativeSurfaceDetected ->
                     "TABLE ${state.detectedSurface.formatDimensions()} · ${state.detectedSurface.source.name}"
-                state.surfaceDiscoveryState == com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState.TABLE_TOO_FAR ->
-                    String.format(
-                        Locale.US,
-                        "TABLE TOO FAR %.1f m > %.1f m · move closer",
-                        state.surfaceRejectedTableDistanceMeters ?: 0f,
-                        com.yannabadie.spatialspeccopilot.scene.SceneSurfaceCatalog.MAX_TABLE_DISTANCE_M
-                    )
                 else -> state.surfaceBadgeLabel
             }
             Text(
                 text = surfaceLine,
-                color = if (refusal != null || state.surfaceGuidanceText != null ||
-                    (state.isNativeSurfaceDetected && !state.isSurfaceLocked) || (fit != null && !fit.fits)
+                color = if (tooBig != null || refusal != null || state.surfaceGuidanceText != null ||
+                    (state.isNativeSurfaceDetected && !state.isSurfaceLocked)
                 ) {
                     AmberWarnColor
                 } else {
@@ -839,7 +946,7 @@ fun InspectorPanel(
             )
             if (!state.surfaceViewerPoseAvailable) {
                 Text(
-                    text = "HEAD POSE UNAVAILABLE · 2.5 m range rule off; step back with S",
+                    text = "HEAD POSITION UNKNOWN · 2.5 m limit off",
                     color = AmberWarnColor,
                     style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 2,
@@ -931,7 +1038,7 @@ fun InspectorPanel(
         SpecMetricRow("Surface Anchor", state.surfaceBadgeLabel)
         SpecMetricRow("Surface Origin", state.surfaceProvenance)
         if (!state.surfaceViewerPoseAvailable) {
-            SpecMetricRow("Head Pose", "UNAVAILABLE · 2.5 m rule/auto-hide disabled")
+            SpecMetricRow("Head Position", "UNKNOWN · 2.5 m limit off")
         }
         state.surfaceSimulatedNotice?.let { notice ->
             Text(
@@ -970,14 +1077,7 @@ fun InspectorPanel(
                     onClick = onScanSurface,
                     size = ButtonDefaults.Small
                 ) {
-                    Text(
-                        text = if (state.isNativeSurfaceDetected || state.surfaceCandidates.isNotEmpty()) {
-                            "Snap Surface"
-                        } else {
-                            "Scan & Snap"
-                        },
-                        maxLines = 1
-                    )
+                    Text(text = snapButtonLabel(state), maxLines = 1)
                 }
                 Button(
                     onClick = onRescanSurface,
@@ -986,9 +1086,9 @@ fun InspectorPanel(
                     Text(text = "Rescan", maxLines = 1)
                 }
             }
-            if (state.surfaceCandidates.size > 1) {
+            if (state.tablesToPinch.size > 1) {
                 Text(
-                    text = "${state.surfaceCandidates.size} TABLE candidates · pinch a ring",
+                    text = "${state.tablesToPinch.size} TABLE candidates · pinch a ring",
                     color = CyanSectionColor,
                     style = PicoTheme.typography.bodyTiny,
                     modifier = Modifier.weight(1f),
@@ -997,18 +1097,8 @@ fun InspectorPanel(
                 )
             }
         }
-        SpecMetricRow(
-            "Scene Surface",
-            if (state.isNativeSurfaceDetected) {
-                "${state.detectedSurface.source.name} · ${state.detectedSurface.methodLabel} · " +
-                    "${state.detectedSurface.formatDimensions()} · " +
-                    "center=(${String.format(java.util.Locale.US, "%.2f", state.detectedSurface.centerXMeters)}," +
-                    "${String.format(java.util.Locale.US, "%.2f", state.detectedSurface.centerZMeters)}) · " +
-                    "UUID ${state.detectedSurface.shortAnchorUuid}"
-            } else {
-                "Reference only · not detected"
-            }
-        )
+        val aboutTheTable = tableLines(state)
+        SpecMetricRow("Scene Surface", aboutTheTable.found)
         state.surfaceCapabilities?.let { caps ->
             SpecMetricRow(
                 "Scene Probe",
@@ -1018,22 +1108,7 @@ fun InspectorPanel(
                     "other=${caps.otherAnchorsDetected} · runtime=${caps.runtimeSpatialVersion}"
             )
         }
-        if (!state.isNativeSurfaceDetected) {
-            val limitMessage = when {
-                !permissionGrantedForSurface ->
-                    "Scene permission not granted — no native surface access. Reference tabletop only."
-                state.surfaceDiscoveryState == com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState.TABLE_TOO_FAR ->
-                    "TABLE detected too far (>2.5 m) — rejected, object not moved. Reference tabletop kept; move closer / look toward a nearby table."
-                state.surfaceDiscoveryState == com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState.FLOOR_ONLY ->
-                    "Only FLOOR anchors found; FLOOR is not accepted as a table. Reference tabletop kept."
-                state.surfaceDiscoveryState == com.yannabadie.spatialspeccopilot.scene.SurfaceDiscoveryState.OTHER_LABELS ->
-                    "No TABLE semantic label found (other labels only). Reference tabletop kept."
-                state.surfaceCapabilities != null ->
-                    "Reference tabletop only — runtime supplied no scene surface " +
-                        "(planes=${state.surfaceCapabilities.detectedNativePlanes}, " +
-                        "meshes=${state.surfaceCapabilities.detectedNativeMeshes}, permission=granted)."
-                else -> "Reference tabletop only — scene probe pending."
-            }
+        aboutTheTable.limit?.let { limitMessage ->
             Text(
                 text = limitMessage,
                 color = PicoTheme.colorScheme.labelSecondary,
@@ -1041,24 +1116,17 @@ fun InspectorPanel(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-        } else {
-            val table = state.detectedSurface
-            if (table.centerZMeters > -0.75f || table.elevationYMeters < 0.95f) {
-                Text(
-                    text = String.format(
-                        java.util.Locale.US,
-                        "Table is close/below gaze (%.2f m ahead, y=%.2f m) — look down or step back; panels follow the assembly.",
-                        kotlin.math.abs(table.centerZMeters),
-                        table.elevationYMeters
-                    ),
-                    color = CyanSectionColor,
-                    style = PicoTheme.typography.bodyTiny,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
-        state.surfaceFallbackReason?.let { reason ->
+        state.surfaceLowTableHint?.let { hint ->
+            Text(
+                text = hint,
+                color = CyanSectionColor,
+                style = PicoTheme.typography.bodyTiny,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        aboutTheTable.reason?.let { reason ->
             SpecMetricRow("Fallback Reason", reason)
         }
         state.tableFit?.let { fit ->
@@ -1074,12 +1142,7 @@ fun InspectorPanel(
                         state.explodePercent
                     )
                 } else {
-                    String.format(
-                        java.util.Locale.US,
-                        "OVERFLOW +%.2f X / +%.2f Z m · change refused",
-                        fit.overflowXMeters,
-                        fit.overflowZMeters
-                    )
+                    "TOO SMALL for this view"
                 }
             )
             Text(
@@ -1091,8 +1154,8 @@ fun InspectorPanel(
             )
         }
         val liveClearances = state.liveClearances
-        SpecMetricRow("Live AVN↔CORE", liveClearances.avnCore.formattedMarch())
-        SpecMetricRow("Live OPT↔AVN", liveClearances.optAvn.formattedMarch())
+        SpecMetricRow(GapNames.title(GapNames.CABLE), liveClearances.avnCore.formattedMarch())
+        SpecMetricRow(GapNames.title(GapNames.LIDAR), liveClearances.optAvn.formattedMarch())
         if (abs(state.manualAvionicsOffsetXMeters) > 0.0001f ||
             abs(state.manualAvionicsOffsetYMeters) > 0.0001f
         ) {
@@ -1140,34 +1203,69 @@ fun InspectorPanel(
         part.constraints.forEach { constraint ->
             ConstraintCard(constraint = constraint)
         }
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = { onAction(SpatialAction.RotateTurntable(-30f)) },
-                size = ButtonDefaults.Small
-            ) {
-                Text(text = "Yaw -30°")
-            }
-            Text(
-                text = "Turntable ${state.turntableYawDeg.roundToInt()}°",
-                color = PicoTheme.colorScheme.labelSecondary,
-                style = PicoTheme.typography.labelMedium
-            )
-            Button(
-                onClick = { onAction(SpatialAction.RotateTurntable(30f)) },
-                size = ButtonDefaults.Small
-            ) {
-                Text(text = "Yaw +30°")
-            }
-        }
     }
 }
+
+/** The button beside `Rescan` in `Details`: it searches only when no table is known. */
+internal fun snapButtonLabel(state: SpatialSpecState): String = if (state.knowsATable) "Snap Surface" else "Scan & Snap"
+
+/** What `Details` says of the table: what was [found], why the module does not stand on it, and the [reason] the search gave. */
+internal data class TableLines(val found: String, val limit: String?, val reason: String?)
+
+internal fun tableLines(state: SpatialSpecState): TableLines {
+    val table = state.detectedSurface
+    val tooFar = state.surfaceFarTable?.let(state::isTooFar) ?: false
+    val permissionGranted = state.surfacePermissionState == SurfacePermissionState.GRANTED ||
+        state.surfaceCapabilities?.hasSpatialDataPermission == true
+    val found = when {
+        state.isNativeSurfaceDetected -> String.format(
+            Locale.US,
+            "%s · %s · %s · center=(%.2f,%.2f) · UUID %s",
+            table.source.name, table.methodLabel, table.formatDimensions(), table.centerXMeters, table.centerZMeters, table.shortAnchorUuid
+        )
+        state.surfaceFarTable != null -> if (tooFar) "Table found · too far" else "Table found · not seated yet"
+        else -> "Reference only · not detected"
+    }
+    val limit = when {
+        state.isNativeSurfaceDetected -> null
+        !permissionGranted -> "Scene permission not granted — no native surface access. Reference tabletop only."
+        state.surfaceDiscoveryState == SurfaceDiscoveryState.TABLE_TOO_FAR -> when {
+            !state.surfaceViewerPoseAvailable -> "The module still floats, and the headset does not know where you are: press Snap Surface to put it on this table."
+            tooFar -> "TABLE detected too far (>2.5 m): the module keeps floating. Follow the arrow on the floor; it seats when you come near."
+            else -> "The module still floats. Come a little closer and it seats by itself, or press Snap Surface."
+        }
+        state.surfaceDiscoveryState == SurfaceDiscoveryState.FLOOR_ONLY ->
+            "Only FLOOR anchors found; FLOOR is not accepted as a table. Reference tabletop kept."
+        state.surfaceDiscoveryState == SurfaceDiscoveryState.OTHER_LABELS ->
+            "No TABLE semantic label found (other labels only). Reference tabletop kept."
+        state.surfaceCapabilities != null ->
+            "Reference tabletop only — runtime supplied no scene surface " +
+                "(planes=${state.surfaceCapabilities.detectedNativePlanes}, meshes=${state.surfaceCapabilities.detectedNativeMeshes}, permission=granted)."
+        else -> "Reference tabletop only — scene probe pending."
+    }
+    // The search wrote its reason once, with the distance of that moment: the lines above say it as it is now.
+    return TableLines(found, limit, state.surfaceFallbackReason.takeIf { state.surfaceFarTable == null })
+}
+
+internal fun pinsButton(state: SpatialSpecState): String = "3D Pins (${state.pinsInThisView.size})"
+
+/** What was measured, on the card of an offline diagnosis. A solved case names the places it moves the parts to: they are what is approved. */
+internal fun computedCaseLine(proposal: DiagnosisProposal): String {
+    val name = if (proposal.caseId == GeometryDiagnosisEngineConstants.LAYOUT_CASE_ID) "This layout" else "Case ${proposal.caseId}"
+    val places = proposal.caseSpec?.let { plan ->
+        String.format(
+            Locale.US,
+            " · %s AVN X=%.1f mm, OPT Y=%.1f mm",
+            if (proposal.status == DiagnosisStatus.FEASIBLE) "plan" else "inputs",
+            plan.part(PartId.AVIONICS_BAY).centerMeters.x * 1000f,
+            plan.part(PartId.LIDAR_DOME).centerMeters.y * 1000f
+        )
+    }.orEmpty()
+    return "$name$places · hash ${proposal.inputHash.take(16)}…"
+}
+
+/** The one-line field shows about [visible] characters. A longer request is written out under it, so that it can be read. */
+internal fun wholeRequest(draft: String, visible: Int = 34): String? = draft.trim().takeIf { it.length > visible }?.let { "“$it”" }
 
 @Composable
 fun CopilotPanel(
@@ -1178,34 +1276,45 @@ fun CopilotPanel(
     onRunPrompt: (String) -> Unit,
     isPlanning: Boolean = false,
     onExportSignOff: () -> Unit = { onAction(SpatialAction.RequestSignOffExport) },
-    showDebugGeminiControls: Boolean = false,
-    debugGeminiConsent: Boolean = false,
-    debugRelayTokenPresent: Boolean = false,
-    onToggleDebugGeminiConsent: (Boolean) -> Unit = {}
+    aiState: AiCardState = AiCardState(),
+    onAiEvent: (AiCardEvent) -> Unit = {},
+    promptDraft: String = "",
+    onPromptDraft: (String) -> Unit = {}
 ) {
     val summary = state.auditSummary
     val panelShape = RoundedCornerShape(24.dp)
     val isRevB = state.designVariant == DesignVariant.REV_B_MITIGATED
-    val variantAccent = if (isRevB) EmeraldBrightBorder else AmberBrightBorder
-    var promptDraft by remember { mutableStateOf("") }
+    val resultAccent = if (summary.warningParts == 0) EmeraldBrightBorder else AmberBrightBorder
+    val isAiWaiting = aiState.session.phase == AiPhase.WAITING
+    val takesSentence = aiState.session.takesSentences(isPlanning)
+    val field = AiCardText.promptField(aiState.session.phase)
+    val readiness = AiCardText.askReadiness(state, aiState.session, promptDraft, isPlanning, aiState.liveAvailable)
 
     val submitFreePrompt: (String) -> Unit = { candidate ->
         val trimmed = candidate.trim()
-        if (trimmed.isNotEmpty()) {
+        if (trimmed.isNotEmpty() && takesSentence) {
             onRunPrompt(trimmed)
         }
     }
 
-    val isLiveGemini = !isPlanning && state.lastExecutionMode == CopilotExecutionMode.LIVE_GEMINI
+    val aiSourceBadge = AiCardText.sourceBadge(state)
+    val isLiveGemini = !isPlanning && (
+        isAiWaiting ||
+            aiSourceBadge?.startsWith("LIVE") == true ||
+            state.lastExecutionMode == CopilotExecutionMode.LIVE_GEMINI
+        )
+    val badgeText = AiCardText.modeBadge(aiState.session, aiSourceBadge, isPlanning, state)
     val modeBadgeBg = when {
-        isLiveGemini -> EmeraldPassColor
-        state.lastExecutionMode == CopilotExecutionMode.OFFLINE_COMPUTED -> CyanSectionColor
+        badgeText == AiCardText.unavailableBadge(aiState.session) -> OfflinePillColor
+        isAiWaiting || aiSourceBadge?.startsWith("LIVE") == true || isLiveGemini -> EmeraldPassColor
+        aiSourceBadge != null -> CyanSectionColor
+        badgeText == CopilotExecutionMode.OFFLINE_COMPUTED.badgeLabel -> CyanSectionColor
         else -> OfflinePillColor
     }
 
     Column(
         modifier = Modifier
-            .size(416.dp, 596.dp)
+            .size(416.dp, 720.dp)
             .clip(panelShape)
             .backgroundMaterial(true, Material.Regular)
             .border(1.dp, PicoTheme.colorScheme.dividerLine, panelShape)
@@ -1213,6 +1322,7 @@ fun CopilotPanel(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
+        ToolsSwitch(on = true) { onAction(SpatialAction.SetEngineerTools(it)) }
         // Header with shrink-proof weight(1f) title + unclipped execution mode badge
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1227,7 +1337,7 @@ fun CopilotPanel(
                     maxLines = 1
                 )
                 Text(
-                    text = "Spatial DSL & A/B Audit",
+                    text = "Ask, compare, sign off",
                     color = PicoTheme.colorScheme.labelPrimary,
                     style = PicoTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
@@ -1242,7 +1352,7 @@ fun CopilotPanel(
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (isPlanning) "PLANNING…" else state.lastExecutionMode.badgeLabel,
+                    text = badgeText,
                     color = Color.White,
                     style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1
@@ -1277,7 +1387,7 @@ fun CopilotPanel(
                 ) {
                     if (promptDraft.isEmpty()) {
                         Text(
-                            text = "Ask Copilot (e.g. Slice Y 60% on LiDAR)...",
+                            text = field.hint,
                             color = Color(0xFF475569),
                             style = PicoTheme.typography.bodyTiny,
                             maxLines = 1,
@@ -1286,13 +1396,13 @@ fun CopilotPanel(
                     }
                     BasicTextField(
                         value = promptDraft,
-                        onValueChange = { promptDraft = it },
+                        onValueChange = onPromptDraft,
                         singleLine = true,
                         textStyle = PicoTheme.typography.bodySmall.copy(
                             color = Color(0xFF0F172A)
                         ),
                         cursorBrush = SolidColor(CyanSectionColor),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardOptions = KeyboardOptions(imeAction = if (field.keyboardSends) ImeAction.Send else ImeAction.Done),
                         keyboardActions = KeyboardActions(
                             onSend = { submitFreePrompt(promptDraft) }
                         ),
@@ -1300,60 +1410,56 @@ fun CopilotPanel(
                     )
                 }
                 Button(
-                    onClick = { submitFreePrompt(promptDraft) },
-                    enabled = promptDraft.isNotBlank() && !isPlanning,
+                    onClick = {
+                        if (field.asksGemini) {
+                            readiness.requestJson?.let { onAiEvent(AiCardEvent.AskPressed(it, SystemClock.elapsedRealtime())) }
+                        } else {
+                            submitFreePrompt(promptDraft)
+                        }
+                    },
+                    enabled = AiCardText.fieldButtonIsActive(aiState.session, promptDraft, isPlanning, readiness),
                     size = ButtonDefaults.Small
                 ) {
-                    Text(text = "Ask", maxLines = 1)
+                    Text(text = field.button, maxLines = 1)
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FreePromptSuggestions.forEach { (chipTitle, fullPrompt) ->
-                    ToggleableChip(
-                        label = {
-                            Text(
-                                text = chipTitle,
-                                style = PicoTheme.typography.bodyTiny,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        isToggleOn = promptDraft == fullPrompt,
-                        onClick = {
-                            promptDraft = fullPrompt
-                            submitFreePrompt(fullPrompt)
-                        },
-                        modifier = Modifier.weight(1f),
-                        chipSize = ChipsDefaults.Small
-                    )
-                }
+            wholeRequest(promptDraft, field.visibleCharacters)?.let { request ->
+                Text(
+                    text = request,
+                    color = PicoTheme.colorScheme.labelPrimary,
+                    style = PicoTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+                )
             }
         }
 
-        // DEBUG-only, explicit, revocable Gemini relay consent (absent from release UI)
-        if (showDebugGeminiControls) {
-            DebugGeminiCard(
-                debugGeminiConsent = debugGeminiConsent,
-                debugRelayTokenPresent = debugRelayTokenPresent,
-                onToggleDebugGeminiConsent = onToggleDebugGeminiConsent
-            )
-        }
+        AiCopilotCard(
+            state = state,
+            draft = promptDraft,
+            readiness = readiness,
+            aiState = aiState,
+            onAiEvent = onAiEvent
+        )
 
         // Computed offline diagnosis confirmation card (rule-based, no mutation before confirmation)
         state.pendingProposal?.let { proposal ->
+            if (proposal.ai != null) {
+                AiProposalCard(
+                    proposal = proposal,
+                    state = state,
+                    aiState = aiState,
+                    onAiEvent = onAiEvent
+                )
+                return@let
+            }
             val statusColor = when (proposal.status) {
                 DiagnosisStatus.FEASIBLE -> EmeraldPassColor
                 DiagnosisStatus.INFEASIBLE -> Color(0xFFB91C1C)
                 DiagnosisStatus.CANDIDATE -> AmberWarnColor
             }
+            val ai = proposal.ai
+            val provenanceBadge = ai?.source?.badge ?: "OFFLINE · COMPUTED"
+            val provenanceSource = aiLogSource(ai).source
             val cardShape = RoundedCornerShape(14.dp)
-            val avnPart = proposal.caseSpec?.parts?.firstOrNull { it.partId == PartId.AVIONICS_BAY }
-            val optPart = proposal.caseSpec?.parts?.firstOrNull { it.partId == PartId.LIDAR_DOME }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1369,7 +1475,11 @@ fun CopilotPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Computed offline diagnosis (rule-based)",
+                        text = if (ai != null) {
+                            "Gemini proposal (checked on device)"
+                        } else {
+                            "Computed offline diagnosis (rule-based)"
+                        },
                         color = PicoTheme.colorScheme.labelPrimary,
                         style = PicoTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.weight(1f),
@@ -1392,29 +1502,25 @@ fun CopilotPanel(
                     }
                 }
                 Text(
-                    text = "OFFLINE · COMPUTED · source=RULE_BASED_OFFLINE · provider=${proposal.providerId}",
+                    text = "$provenanceBadge · source=$provenanceSource · provider=${proposal.providerId}",
                     color = CyanSectionColor,
                     style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Text(
-                    text = buildString {
-                        append("Case ${proposal.caseId}")
-                        if (avnPart != null && optPart != null) {
-                            append(String.format(
-                                Locale.US,
-                                " · inputs AVN X=%.1f mm, OPT Y=%.1f mm",
-                                avnPart.centerMeters.x * 1000f,
-                                optPart.centerMeters.y * 1000f
-                            ))
-                        }
-                        append(" · hash ${proposal.inputHash.take(16)}…")
-                    },
+                    text = computedCaseLine(proposal),
                     color = PicoTheme.colorScheme.labelSecondary,
                     style = PicoTheme.typography.bodyTiny
                 )
                 // Room-constrained plan first: scale/explode before -> after, max context, overrun in cm.
-                proposal.roomPlan?.let { roomPlan ->
+                state.proposedRoomPlan?.let { roomPlan ->
                     RoomPlanDiagnosisBanner(roomPlan)
+                }
+                AiCardText.beforeApply(proposal, state).forEach { line ->
+                    Text(
+                        text = line,
+                        color = AmberWarnColor,
+                        style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold)
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1431,6 +1537,7 @@ fun CopilotPanel(
                     } else {
                         Button(
                             onClick = { onAction(SpatialAction.ConfirmCopilotProposal) },
+                            enabled = takesSentence,
                             size = ButtonDefaults.Small
                         ) {
                             Text(text = "Apply plan", maxLines = 1)
@@ -1540,13 +1647,275 @@ fun CopilotPanel(
             }
         }
 
+        Button(
+            onClick = { onAction(SpatialAction.ToggleAdvancedDrawer) },
+            modifier = Modifier.fillMaxWidth().spatialHoverEffect(),
+            size = ButtonDefaults.Small
+        ) {
+            Text(
+                text = if (state.advancedDrawerOpen) "Hide Advanced" else "Advanced",
+                maxLines = 1
+            )
+        }
+
+        if (state.advancedDrawerOpen) {
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
+
+            Text(
+                text = "PRESET PROMPTS",
+                color = PicoTheme.colorScheme.labelTertiary,
+                style = PicoTheme.typography.labelSmall
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FreePromptSuggestions.forEach { (chipTitle, fullPrompt) ->
+                    ToggleableChip(
+                        label = {
+                            Text(
+                                text = chipTitle,
+                                style = PicoTheme.typography.bodyTiny,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        isToggleOn = promptDraft == fullPrompt,
+                        onClick = {
+                            if (takesSentence) {
+                                onPromptDraft(fullPrompt)
+                                submitFreePrompt(fullPrompt)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = takesSentence,
+                        chipSize = ChipsDefaults.Small
+                    )
+                }
+            }
+
+            // Fine-tuning view controls (moved out of the judge path)
+            Text(
+                text = "VIEW & TURNTABLE",
+                color = PicoTheme.colorScheme.labelTertiary,
+                style = PicoTheme.typography.labelSmall
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Button(
+                    onClick = {
+                        onAction(
+                            SpatialAction.ManipulateOrbit(
+                                deltaYawDeg = 0f,
+                                deltaPitchDeg = -8f,
+                                modality = SpatialInputModality.PANEL_UI
+                            )
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "Tilt -8°", maxLines = 1)
+                }
+                Button(
+                    onClick = {
+                        onAction(
+                            SpatialAction.ManipulateOrbit(
+                                deltaYawDeg = 0f,
+                                deltaPitchDeg = 8f,
+                                modality = SpatialInputModality.PANEL_UI
+                            )
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "Tilt +8°", maxLines = 1)
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { onAction(SpatialAction.RotateTurntable(-30f)) },
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "Yaw -30°", maxLines = 1)
+                }
+                Text(
+                    text = "${state.turntableYawDeg.roundToInt()}°",
+                    color = PicoTheme.colorScheme.labelSecondary,
+                    style = PicoTheme.typography.labelMedium,
+                    maxLines = 1
+                )
+                Button(
+                    onClick = { onAction(SpatialAction.RotateTurntable(30f)) },
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "Yaw +30°", maxLines = 1)
+                }
+            }
+
+            // Rule-based computed diagnosis cases (offline, no key)
+            Text(
+                text = "COMPUTED DIAGNOSIS CASES (OFFLINE RULE-BASED)",
+                color = PicoTheme.colorScheme.labelTertiary,
+                style = PicoTheme.typography.labelSmall
+            )
+            Button(
+                onClick = { submitFreePrompt(OfflineLayoutPrompts.THIS_LAYOUT) },
+                enabled = takesSentence,
+                modifier = Modifier.fillMaxWidth(),
+                size = ButtonDefaults.Small
+            ) {
+                Text(text = "This layout", maxLines = 1)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Button(
+                    onClick = { submitFreePrompt("diagnose case ALPHA") },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "ALPHA", maxLines = 1)
+                }
+                Button(
+                    onClick = { submitFreePrompt("diagnose case BETA") },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "BETA", maxLines = 1)
+                }
+                Button(
+                    onClick = { submitFreePrompt("diagnose case ALPHA target +5 mm") },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) {
+                    Text(text = "+5 mm TEST", maxLines = 1)
+                }
+            }
+            // 1 mm steps: the bay moves at once, the others prepare a CUSTOM case (novel geometry, adjustable threshold).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Button(
+                    onClick = { onAction(AvionicsGrabPolicy.stepAvionicsX(-1)) },
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "AVN −1 mm", maxLines = 1) }
+                Button(
+                    onClick = { onAction(AvionicsGrabPolicy.stepAvionicsX(1)) },
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "AVN +1 mm", maxLines = 1) }
+                Button(
+                    onClick = { submitFreePrompt(OfflineLayoutPrompts.step(state, opticsMm = -1)) },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "OPT −1", maxLines = 1) }
+                Button(
+                    onClick = { submitFreePrompt(OfflineLayoutPrompts.step(state, opticsMm = 1)) },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "OPT +1", maxLines = 1) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Button(
+                    onClick = { submitFreePrompt(OfflineLayoutPrompts.step(state, rule1Mm = -1)) },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "R1 −1", maxLines = 1) }
+                Button(
+                    onClick = { submitFreePrompt(OfflineLayoutPrompts.step(state, rule1Mm = 1)) },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "R1 +1", maxLines = 1) }
+                Button(
+                    onClick = { submitFreePrompt(OfflineLayoutPrompts.step(state, rule2Mm = -1)) },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "R2 −1", maxLines = 1) }
+                Button(
+                    onClick = { submitFreePrompt(OfflineLayoutPrompts.step(state, rule2Mm = 1)) },
+                    enabled = takesSentence,
+                    modifier = Modifier.weight(1f),
+                    size = ButtonDefaults.Small
+                ) { Text(text = "R2 +1", maxLines = 1) }
+            }
+            Text(
+                text = "AVN ±1 mm steps move the bay directly and update live margins; OPT / rule steps recompute a CUSTOM case (Apply still required).",
+                color = PicoTheme.colorScheme.labelTertiary,
+                style = PicoTheme.typography.bodyTiny
+            )
+
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
+
+            // 5 Offline Deterministic Natural-Language Copilot Scenarios
+            Text(
+                text = "QUICK COPILOT SCENARIOS (${scenarios.size})",
+                color = PicoTheme.colorScheme.labelTertiary,
+                style = PicoTheme.typography.labelSmall
+            )
+
+            scenarios.forEach { scenario ->
+                val isLastExecuted = state.lastScenario == scenario.id
+                ScenarioPromptRow(
+                    scenario = scenario,
+                    isHighlighted = isLastExecuted,
+                    enabled = takesSentence,
+                    onClick = { onRunScenario(scenario.id) }
+                )
+            }
+
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
+
+            // Journal: the last requests with their results, or the last actions
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "JOURNAL (${state.intentLog.size} · #${state.revision})",
+                    color = PicoTheme.colorScheme.labelTertiary,
+                    style = PicoTheme.typography.labelSmall
+                )
+                if (state.intentLog.isEmpty()) {
+                    state.recentActions.take(2).forEach { entry ->
+                        TelemetryBulletRow(entry)
+                    }
+                } else {
+                    state.intentLog.take(3).forEach { entry ->
+                        IntentLogCard(entry = entry)
+                    }
+                }
+            }
+        }
+
         // Rev A vs Rev B Comparison Switcher
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(PicoTheme.colorScheme.fillSecondary)
-                .border(1.dp, variantAccent.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .border(1.dp, resultAccent.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -1562,7 +1931,7 @@ fun CopilotPanel(
                     modifier = Modifier.weight(1f),
                     size = ToggleButtonDefaults.Small
                 ) {
-                    Text(text = "Rev A · 2 Adv", maxLines = 1)
+                    Text(text = ActiveLayoutPolicy.revisionButton(state, DesignVariant.REV_A_BASELINE), maxLines = 1)
                 }
                 ToggleButton(
                     checked = isRevB,
@@ -1572,7 +1941,7 @@ fun CopilotPanel(
                     modifier = Modifier.weight(1f),
                     size = ToggleButtonDefaults.Small
                 ) {
-                    Text(text = "Rev B · 0 Adv", maxLines = 1)
+                    Text(text = ActiveLayoutPolicy.revisionButton(state, DesignVariant.REV_B_MITIGATED), maxLines = 1)
                 }
             }
             Row(
@@ -1580,14 +1949,21 @@ fun CopilotPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${state.designVariant.shortCode} · ${summary.passingParts}/${summary.totalParts} PASS (${summary.warningParts} Adv)",
-                    color = if (isRevB) EmeraldBrightBorder else AmberBrightBorder,
-                    style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = ActiveLayoutPolicy.revisionLine(state),
+                        color = resultAccent,
+                        style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = ActiveLayoutPolicy.CHECKED_GAPS,
+                        color = PicoTheme.colorScheme.labelSecondary,
+                        style = PicoTheme.typography.bodyTiny,
+                        maxLines = 1
+                    )
+                }
                 Spacer(modifier = Modifier.width(6.dp))
                 Button(
                     onClick = onExportSignOff,
@@ -1618,7 +1994,7 @@ fun CopilotPanel(
                 modifier = Modifier.weight(1f),
                 size = ToggleButtonDefaults.Small
             ) {
-                Text(text = "3D Pins (2)", maxLines = 1)
+                Text(text = pinsButton(state), maxLines = 1)
             }
             ToggleButton(
                 checked = state.sectionCutEnabled,
@@ -1721,145 +2097,6 @@ fun CopilotPanel(
 
         HorizontalDivider(modifier = Modifier.fillMaxWidth())
 
-        // Rule-based computed diagnosis cases (offline, no key)
-        Text(
-            text = "COMPUTED DIAGNOSIS CASES (OFFLINE RULE-BASED)",
-            color = PicoTheme.colorScheme.labelTertiary,
-            style = PicoTheme.typography.labelSmall
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Button(
-                onClick = { submitFreePrompt("diagnose case ALPHA") },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) {
-                Text(text = "ALPHA", maxLines = 1)
-            }
-            Button(
-                onClick = { submitFreePrompt("diagnose case BETA") },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) {
-                Text(text = "BETA", maxLines = 1)
-            }
-            Button(
-                onClick = { submitFreePrompt("diagnose case ALPHA target +5 mm") },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) {
-                Text(text = "+5 mm TEST", maxLines = 1)
-            }
-        }
-        // 1 mm manual case adjustment (novel geometry + adjustable threshold)
-        val stepBaseSpec = state.pendingProposal?.caseSpec
-            ?: state.activeGeometryCase
-            ?: OfflineGeometryCases.ALPHA
-        val avnXMm = stepBaseSpec.parts.firstOrNull { it.partId == PartId.AVIONICS_BAY }
-            ?.centerMeters?.x?.times(1000f) ?: -140f
-        val optYMm = stepBaseSpec.parts.firstOrNull { it.partId == PartId.LIDAR_DOME }
-            ?.centerMeters?.y?.times(1000f) ?: 155f
-        val r1ReqMm = stepBaseSpec.rules.firstOrNull { it.id == "R1" }?.requiredMm ?: 30f
-        val r2ReqMm = stepBaseSpec.rules.firstOrNull { it.id == "R2" }?.requiredMm ?: 25f
-        val buildCasePrompt: (Float, Float, Float, Float) -> String = { avn, opt, r1, r2 ->
-            String.format(
-                Locale.US,
-                "diagnose case CUSTOM avn_dx_mm=%.1f opt_y_mm=%.1f required_r1_mm=%.1f required_r2_mm=%.1f",
-                avn,
-                opt,
-                r1,
-                r2
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm - 1f, optYMm, r1ReqMm, r2ReqMm)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "AVN −1", maxLines = 1) }
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm + 1f, optYMm, r1ReqMm, r2ReqMm)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "AVN +1", maxLines = 1) }
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm, optYMm - 1f, r1ReqMm, r2ReqMm)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "OPT −1", maxLines = 1) }
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm, optYMm + 1f, r1ReqMm, r2ReqMm)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "OPT +1", maxLines = 1) }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm, optYMm, r1ReqMm - 1f, r2ReqMm)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "R1 −1", maxLines = 1) }
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm, optYMm, r1ReqMm + 1f, r2ReqMm)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "R1 +1", maxLines = 1) }
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm, optYMm, r1ReqMm, r2ReqMm - 1f)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "R2 −1", maxLines = 1) }
-            Button(
-                onClick = { submitFreePrompt(buildCasePrompt(avnXMm, optYMm, r1ReqMm, r2ReqMm + 1f)) },
-                enabled = !isPlanning,
-                modifier = Modifier.weight(1f),
-                size = ButtonDefaults.Small
-            ) { Text(text = "R2 +1", maxLines = 1) }
-        }
-        Text(
-            text = "1 mm case steps (avionics/optics position or rule threshold) recompute findings; Apply still required.",
-            color = PicoTheme.colorScheme.labelTertiary,
-            style = PicoTheme.typography.bodyTiny
-        )
-
-        HorizontalDivider(modifier = Modifier.fillMaxWidth())
-
-        // 5 Offline Deterministic Natural-Language Copilot Scenarios
-        Text(
-            text = "QUICK COPILOT SCENARIOS (${scenarios.size})",
-            color = PicoTheme.colorScheme.labelTertiary,
-            style = PicoTheme.typography.labelSmall
-        )
-
-        scenarios.forEach { scenario ->
-            val isLastExecuted = state.intentLog.firstOrNull()?.scenarioId == scenario.id
-            ScenarioPromptRow(
-                scenario = scenario,
-                isHighlighted = isLastExecuted,
-                onClick = { onRunScenario(scenario.id) }
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.fillMaxWidth())
-
         // Active Copilot Diagnostic Summary
         Column(
             modifier = Modifier
@@ -1881,23 +2118,6 @@ fun CopilotPanel(
             )
         }
 
-        // Structured Intent & DSL Execution Journal
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "STRUCTURED INTENT & DSL LOG (${state.intentLog.size} · #${state.revision})",
-                color = PicoTheme.colorScheme.labelTertiary,
-                style = PicoTheme.typography.labelSmall
-            )
-            if (state.intentLog.isEmpty()) {
-                state.recentActions.take(2).forEach { entry ->
-                    TelemetryBulletRow(entry)
-                }
-            } else {
-                state.intentLog.take(3).forEach { entry ->
-                    IntentLogCard(entry = entry)
-                }
-            }
-        }
     }
 }
 
@@ -1906,7 +2126,9 @@ fun GazeAndSurfaceControlBar(
     state: SpatialSpecState,
     onAction: (SpatialAction) -> Unit,
     onRequestScenePermission: () -> Unit = {},
-    onScanSurface: () -> Unit = {}
+    onScanSurface: () -> Unit = {},
+    panelsShown: Boolean = true,
+    onPanelsShownChange: (Boolean) -> Unit = {}
 ) {
     val focused = state.focusedPart
     val isHoverActive = state.hoveredPartId != null
@@ -1924,13 +2146,13 @@ fun GazeAndSurfaceControlBar(
         state.isSurfaceLocked -> CyanSectionColor.copy(alpha = 0.78f)
         else -> PicoTheme.colorScheme.dividerLine
     }
-    val alertText = state.tableFitRefusalMessage
-        ?.let { "TABLE FIT REFUSED · ${shortTableFitAlert(it)}" }
+    val alertText = tooBigForThisTable(state)
+        ?: state.tableFitRefusalMessage?.let { "TABLE FIT REFUSED · ${shortTableFitAlert(it)}" }
         ?: state.surfaceGuidanceText
 
     Column(
         modifier = Modifier
-            .size(636.dp, if (alertText != null) 126.dp else 96.dp)
+            .size(720.dp, if (alertText != null) 126.dp else 96.dp)
             .clip(barShape)
             .backgroundMaterial(true, Material.Thick)
             .border(1.2.dp, borderAccent, barShape)
@@ -2149,6 +2371,19 @@ fun GazeAndSurfaceControlBar(
                 ) {
                     Text(text = "Snap (0,0)", maxLines = 1)
                 }
+                ToggleableChip(
+                    label = {
+                        Text(
+                            text = if (panelsShown) "Hide panels" else "Show panels",
+                            style = PicoTheme.typography.bodyTiny,
+                            maxLines = 1
+                        )
+                    },
+                    isToggleOn = !panelsShown,
+                    onClick = { onPanelsShownChange(!panelsShown) },
+                    modifier = Modifier.spatialHoverEffect(),
+                    chipSize = ChipsDefaults.Small
+                )
             } else {
                 val permissionGranted = state.surfacePermissionState == SurfacePermissionState.GRANTED ||
                     state.surfaceCapabilities?.hasSpatialDataPermission == true
@@ -2160,42 +2395,15 @@ fun GazeAndSurfaceControlBar(
                     ) {
                         Text(text = "Grant Scene Data", maxLines = 1)
                     }
-                } else {
-                    Button(
-                        onClick = {
-                            onAction(
-                                SpatialAction.ManipulateOrbit(
-                                    deltaYawDeg = 0f,
-                                    deltaPitchDeg = -8f,
-                                    modality = SpatialInputModality.PANEL_UI
-                                )
-                            )
-                        },
-                        modifier = Modifier.spatialHoverEffect(),
-                        size = ButtonDefaults.Small
-                    ) {
-                        Text(text = "Tilt -8°", maxLines = 1)
-                    }
-                    Button(
-                        onClick = {
-                            onAction(
-                                SpatialAction.ManipulateOrbit(
-                                    deltaYawDeg = 0f,
-                                    deltaPitchDeg = 8f,
-                                    modality = SpatialInputModality.PANEL_UI
-                                )
-                            )
-                        },
-                        modifier = Modifier.spatialHoverEffect(),
-                        size = ButtonDefaults.Small
-                    ) {
-                        Text(text = "Tilt +8°", maxLines = 1)
-                    }
                 }
             }
         }
     }
 }
+
+/** Name of the gap and live reading of a 3D pin, rounded like the inspector. */
+internal fun pinReadingText(pin: MeasurementPinSpec): String =
+    String.format(Locale.US, "%s (%.1f/%.0f mm)", GapNames.of(pin.constraintId, pin.constraintLabel), pin.measuredMm, pin.requiredMm)
 
 @Composable
 fun MeasurementPinCalloutCard(
@@ -2247,10 +2455,11 @@ fun MeasurementPinCalloutCard(
             }
         }
         Text(
-            text = "${pin.constraintLabel} (${pin.measuredMm}/${pin.requiredMm} mm)",
+            // The numbers go under the name of the gap: on one line they run past the edge of the card.
+            text = pinReadingText(pin).replace(" (", "\n("),
             color = PicoTheme.colorScheme.labelSecondary,
             style = PicoTheme.typography.bodyTiny,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -2260,6 +2469,7 @@ fun MeasurementPinCalloutCard(
 private fun ScenarioPromptRow(
     scenario: CopilotScenarioPrompt,
     isHighlighted: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val rowShape = RoundedCornerShape(12.dp)
@@ -2272,11 +2482,12 @@ private fun ScenarioPromptRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (enabled) 1f else LocalDisableAlpha.current)
             .clip(rowShape)
             .background(PicoTheme.colorScheme.fillSecondary)
             .border(1.dp, borderColor, rowShape)
-            .spatialHoverEffect()
-            .clickable { onClick() }
+            .then(if (enabled) Modifier.spatialHoverEffect() else Modifier)
+            .clickable(enabled = enabled) { onClick() }
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -2296,14 +2507,15 @@ private fun ScenarioPromptRow(
             if (isHighlighted) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "ACTIVE",
+                    // Not « ACTIVE »: the revision, the cut or a part can have changed since.
+                    text = "LAST RUN",
                     color = PicoTheme.colorScheme.interaction,
                     style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.Bold)
                 )
             }
         }
         Text(
-            text = "\"${scenario.naturalLanguagePrompt}\"",
+            text = "\"${scenario.shownSentence}\"",
             color = PicoTheme.colorScheme.labelTertiary,
             style = PicoTheme.typography.bodyTiny,
             maxLines = 1,
@@ -2333,7 +2545,8 @@ private fun IntentLogCard(entry: CopilotIntentLogEntry) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "#${entry.sequence} ${entry.intentId} · ${entry.executionMode.badgeLabel}",
+                text = "#${entry.sequence} ${entry.intentId} · " +
+                    (entry.ai?.source?.badge ?: entry.executionMode.badgeLabel),
                 color = PicoTheme.colorScheme.labelPrimary,
                 style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.weight(1f),
@@ -2354,9 +2567,9 @@ private fun IntentLogCard(entry: CopilotIntentLogEntry) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        if (entry.source == "RULE_BASED_OFFLINE" || entry.caseId != null) {
+        if (entry.ai != null || entry.source == "RULE_BASED_OFFLINE" || entry.caseId != null) {
             Text(
-                text = "source=${entry.source} · case=${entry.caseId ?: "n/a"} · " +
+                text = "source=${entry.ai?.source?.badge ?: entry.source} · case=${entry.caseId ?: "n/a"} · " +
                     "decision=${entry.decision} · hash=${entry.inputHash?.take(8) ?: "n/a"}",
                 color = PicoTheme.colorScheme.labelSecondary,
                 style = PicoTheme.typography.bodyTiny.copy(fontWeight = FontWeight.SemiBold),
@@ -2421,6 +2634,8 @@ private fun SpecMetricRow(label: String, value: String) {
     }
 }
 
+internal fun constraintTitle(constraint: PartConstraint): String = "${constraint.id} · ${GapNames.of(constraint.id, constraint.label)}"
+
 @Composable
 private fun ConstraintCard(constraint: PartConstraint) {
     val isWarning = constraint.status == ConstraintStatus.WARNING
@@ -2441,7 +2656,7 @@ private fun ConstraintCard(constraint: PartConstraint) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "${constraint.id} · ${constraint.label}",
+                text = constraintTitle(constraint),
                 color = PicoTheme.colorScheme.labelPrimary,
                 style = PicoTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
@@ -2456,7 +2671,7 @@ private fun ConstraintCard(constraint: PartConstraint) {
             )
         }
         Text(
-            text = "Measured ${constraint.measuredMm} mm  |  Required >= ${constraint.requiredMm} mm",
+            text = String.format(Locale.US, "Measured %.1f mm  |  Required >= %.1f mm", constraint.measuredMm, constraint.requiredMm),
             color = PicoTheme.colorScheme.labelSecondary,
             style = PicoTheme.typography.bodyTiny
         )
@@ -2485,6 +2700,45 @@ private fun StatusPill(text: String, status: ConstraintStatus) {
             color = Color.White,
             style = PicoTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             maxLines = 1
+        )
+    }
+}
+
+/** It keeps its size while it is not [shown], to be there at once. An assistive tool finds nothing in it until then. */
+@Composable
+fun LookDownGuidePanel(shown: Boolean) {
+    val shape = RoundedCornerShape(42.dp)
+    Row(
+        modifier = (if (shown) Modifier else Modifier.clearAndSetSemantics { })
+            .size(LookDownGuidePolicy.PANEL_WIDTH_DP.dp, LookDownGuidePolicy.PANEL_HEIGHT_DP.dp)
+            .clip(shape)
+            .backgroundMaterial(true, Material.Regular)
+            .border(1.5.dp, EmeraldBrightBorder, shape)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(EmeraldPassColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "↓",
+                color = Color.White,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+        Text(
+            text = LookDownGuidePolicy.GUIDE_TEXT,
+            color = PicoTheme.colorScheme.labelPrimary,
+            style = PicoTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -113,9 +113,13 @@ data class ComputedDiagnosis(
 
 object GeometryDiagnosisEngineConstants {
     const val ENGINE_VERSION: String = "rule-based-geometry-v1"
+    const val CLEARANCE_TOLERANCE_MM: Float = 0.0001f
     const val SECTION_SPAN_METERS: Float = 0.48f
     const val SECTION_HALF_SPAN_METERS: Float = 0.24f
     const val PROVIDER_ID: String = "offline-rule-diagnosis-v1"
+
+    /** The case that measures the plan on the table as it is: applying its plan changes the view, never the plan. */
+    const val LAYOUT_CASE_ID: String = "LAYOUT"
 }
 
 data class DiagnosisProposal(
@@ -137,7 +141,9 @@ data class DiagnosisProposal(
     val userPrompt: String = "",
     val diagnosis: ComputedDiagnosis? = null,
     val overrides: Map<String, Float> = emptyMap(),
-    val roomPlan: RoomPlanSummary? = null
+    val roomPlan: RoomPlanSummary? = null,
+    val context: ProposalContext? = null,
+    val ai: AiProvenance? = null
 ) {
     val isInfeasible: Boolean
         get() = status == DiagnosisStatus.INFEASIBLE
@@ -160,8 +166,24 @@ data class RoomPlanSummary(
     val refused: Boolean = false,
     val changedScale: Boolean = false,
     val changedExplode: Boolean = false,
-    val summaryLine: String = ""
-)
+    val summaryLine: String = "",
+    val viewMode: RoomPlanViewMode = RoomPlanViewMode.NORMAL,
+    val isolatedPartIds: List<PartId> = emptyList(),
+    val explodedOverrunMeters: Float = 0f,
+    val sectionAxis: SectionAxis? = null,
+    val sectionDepth: Float? = null
+) {
+    /** True when the room forced isolation (refusal or positive overrun), false when requested. */
+    val isolationForcedByRoom: Boolean
+        get() = viewMode == RoomPlanViewMode.ISOLATE && (refused || overrunMeters > 0f)
+
+    /** The whole model, at its scale: at most its view is closed or cut open to fit. */
+    val keepsTheModel: Boolean
+        get() = !refused && !changedScale && viewMode != RoomPlanViewMode.ISOLATE
+
+    val asAsked: Boolean
+        get() = keepsTheModel && !changedExplode
+}
 
 /**
  * Target-based INFEASIBLE lines (best achievable / shortfall / limiting rule). Returns null for a
@@ -182,12 +204,32 @@ fun DiagnosisProposal.infeasibleSummaryLine(): String? {
 
 enum class RoomPlanContourTone { DEFAULT, AMBER, RED }
 
+enum class RoomPlanViewMode { NORMAL, SECTION, ISOLATE }
+
 /** Contour feedback for the current room plan: amber when reduced, red when refused. */
 fun RoomPlanSummary?.contourTone(): RoomPlanContourTone = when {
     this == null -> RoomPlanContourTone.DEFAULT
-    this.refused -> RoomPlanContourTone.RED
+    this.refused || this.isolationForcedByRoom -> RoomPlanContourTone.RED
+    this.viewMode == RoomPlanViewMode.ISOLATE -> RoomPlanContourTone.AMBER
+    this.viewMode == RoomPlanViewMode.SECTION -> RoomPlanContourTone.AMBER
     this.available && (this.changedScale || this.changedExplode) -> RoomPlanContourTone.AMBER
     else -> RoomPlanContourTone.DEFAULT
+}
+
+/** The two gaps of the module, with one name each wherever a person reads them. The ids and the exported file keep the names of the drawing. */
+object GapNames {
+    const val CABLE: String = "cable gap"
+    const val LIDAR: String = "LiDAR gap"
+
+    /** The name at the start of a line. */
+    fun title(name: String): String = name.replaceFirstChar { it.uppercase() }
+
+    /** The name on screen of a clearance of the drawing. The clearances that are not one of the two gaps keep their label. */
+    fun of(constraintId: String, label: String): String = when (constraintId) {
+        "CLR-AVN-01" -> title(CABLE)
+        "CLR-OPT-01" -> title(LIDAR)
+        else -> label
+    }
 }
 
 object GeometryBaseCatalog {
@@ -196,8 +238,10 @@ object GeometryBaseCatalog {
 
     /**
      * Single source of truth for clearance requirements and physical geometry.
-     * Box sizes come from the authored USDZ models (metres, full extents, X/Y/Z after root rotation):
-     *   CORE 0.140 x 0.226 x 0.140, AVN 0.141 x 0.120 x 0.113, OPT 0.130 x 0.170 x 0.130.
+     * Box sizes come from the authored USDZ models (metres, full extents, X/Y/Z after root rotation
+     * and mount): CORE 0.140 x 0.2264 x 0.140, AVN 0.141 x 0.120 x 0.113, OPT 0.130 x 0.170 x 0.130,
+     * STR 0.242 x 0.0598 x 0.242, THM 0.0495 x 0.186 x 0.159 (mount shift -38 mm X folded into the
+     * calibrated centre 0.127). R1/R2 only use AVN/CORE/OPT and are unchanged.
      * Requirements justify the existing inspection rules: 30 mm minimum HV harness bend radius
      * against the core bulkhead, 25 mm minimum optical FOV-cone keep-out above the avionics bus.
      */
@@ -206,10 +250,10 @@ object GeometryBaseCatalog {
     const val COLLAR_FOOT_BELOW_PIVOT_M: Float = 0.190f
 
     val baseParts: List<PartBoxSpec> = listOf(
-        PartBoxSpec(PartId.BASE_RING, Vec3(0.0f, -0.16f, 0.0f), Vec3(0.20f, 0.045f, 0.20f)),
-        PartBoxSpec(PartId.CORE_MANIFOLD, Vec3(0.0f, -0.01f, 0.0f), Vec3(0.140f, 0.226f, 0.140f)),
+        PartBoxSpec(PartId.BASE_RING, Vec3(0.0f, -0.16f, 0.0f), Vec3(0.242f, 0.0598f, 0.242f)),
+        PartBoxSpec(PartId.CORE_MANIFOLD, Vec3(0.0f, -0.01f, 0.0f), Vec3(0.140f, 0.2264f, 0.140f)),
         PartBoxSpec(PartId.AVIONICS_BAY, Vec3(-0.16f, 0.01f, 0.02f), Vec3(0.141f, 0.120f, 0.113f)),
-        PartBoxSpec(PartId.THERMAL_RADIATOR, Vec3(0.165f, 0.015f, -0.01f), Vec3(0.15f, 0.185f, 0.042f)),
+        PartBoxSpec(PartId.THERMAL_RADIATOR, Vec3(0.127f, 0.015f, -0.01f), Vec3(0.0495f, 0.186f, 0.159f)),
         PartBoxSpec(PartId.LIDAR_DOME, Vec3(0.0f, 0.16f, 0.0f), Vec3(0.130f, 0.170f, 0.130f))
     )
 

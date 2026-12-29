@@ -3,9 +3,11 @@ package com.yannabadie.spatialspeccopilot.copilot
 import com.yannabadie.spatialspeccopilot.model.CopilotExecutionMode
 import com.yannabadie.spatialspeccopilot.model.CopilotScenarioId
 import com.yannabadie.spatialspeccopilot.model.DesignVariant
+import com.yannabadie.spatialspeccopilot.model.GapNames
 import com.yannabadie.spatialspeccopilot.model.PartId
 import com.yannabadie.spatialspeccopilot.model.SectionAxis
 import com.yannabadie.spatialspeccopilot.model.SpatialAction
+import com.yannabadie.spatialspeccopilot.model.SpatialSpecState
 import com.yannabadie.spatialspeccopilot.scene.SceneSurfaceCatalog
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -21,14 +23,15 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             index = 1,
             shortTitle = "1. Full Clearance Audit",
             naturalLanguagePrompt = "Run a full clearance audit across all 5 modules and anchor 3D pins on every violation.",
-            expectedOutcomeSummary = "Rev A · 45% explode · Envelopes & 2 3D pins ON"
+            expectedOutcomeSummary = "Rev A · up to 45% explode · Envelopes & 2 3D pins ON"
         ),
         CopilotScenarioPrompt(
             id = CopilotScenarioId.ISOLATE_CRITICAL_GAPS,
             index = 2,
             shortTitle = "2. Isolate Critical Gaps",
             naturalLanguagePrompt = "Isolate the critical -10.5 mm avionics harness bend and -20.0 mm LiDAR baffle advisories.",
-            expectedOutcomeSummary = "Rev A · 75% explode · -28° yaw · Focus M4-AVN-210"
+            expectedOutcomeSummary = "Rev A · up to 75% explode · -28° yaw · Focus M4-AVN-210",
+            shownSentence = "Isolate the two gaps that are too small: ${GapNames.CABLE} and ${GapNames.LIDAR}."
         ),
         CopilotScenarioPrompt(
             id = CopilotScenarioId.AVIONICS_THERMAL_SECTION,
@@ -62,10 +65,21 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
         if (trimmed.isEmpty() || isNegatedPrompt(trimmed)) {
             return unrecognizedResponse(trimmed)
         }
-        tryBuildCustomFreePromptResponse(trimmed)?.let { return it }
+        tryBuildCustomFreePromptResponse(trimmed, request.state)?.let { return it }
         val resolvedScenario = classifyPromptOrNull(trimmed)
             ?: return unrecognizedResponse(trimmed)
-        return buildScenarioResponse(resolvedScenario, trimmed)
+        return typedScenario(resolvedScenario, trimmed)
+    }
+
+    /**
+     * Typed, the words of a scenario ask for its view of the plan that is there: only the button starts again from Rev A. A sentence that
+     * names a revision, or the reset of the stage, gets it.
+     */
+    private fun typedScenario(scenarioId: CopilotScenarioId, words: String): SpatialCopilotResponse {
+        val scenario = buildScenarioResponse(scenarioId, words)
+        if (scenarioId == CopilotScenarioId.SIMULATE_REV_B_MITIGATION || scenarioId == CopilotScenarioId.NOMINAL_STAGE_RESET) return scenario
+        val steps = listOfNotNull(namedRevision(words)) + scenario.actions.filterNot { it is SpatialAction.SetDesignVariant }
+        return freeResponse(scenarioId, words, "${steps.size} steps", steps, opensToFit = true)
     }
 
     fun unrecognizedResponse(rawPrompt: String): SpatialCopilotResponse =
@@ -85,16 +99,9 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
         val normalized = rawPrompt.trim().lowercase(Locale.US)
         if (normalized.isEmpty() || isNegatedPrompt(rawPrompt)) return null
         return when {
-            containsAny(
-                normalized,
-                "reset",
-                "nominal",
-                "reinitial",
-                "réinitial",
-                "docked",
-                "restore",
-                "default stage"
-            ) -> CopilotScenarioId.NOMINAL_STAGE_RESET
+            // Only a bare reset or an explicit global target resets the whole stage and discards approved plans.
+            containsAny(normalized, "reset", "reinitial", "réinitial", "restore", "default stage", "nominal stage") ->
+                CopilotScenarioId.NOMINAL_STAGE_RESET.takeIf { isStageReset(normalized) }
 
             containsAny(
                 normalized,
@@ -126,15 +133,31 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
         return classifyPromptOrNull(rawPrompt) ?: CopilotScenarioId.FULL_CLEARANCE_AUDIT
     }
 
-    private fun tryBuildCustomFreePromptResponse(rawPrompt: String): SpatialCopilotResponse? {
+    private fun tryBuildCustomFreePromptResponse(rawPrompt: String, state: SpatialSpecState?): SpatialCopilotResponse? {
         val normalized = rawPrompt.lowercase(Locale.US)
 
-        // Preserve exact preset routing when the prompt explicitly mentions reset without custom ops
-        if (containsAny(normalized, "reset", "reinitial", "réinitial", "default stage") &&
-            extractPercentAfter(normalized, "explode", "éclat", "separat") == null &&
-            extractExplicitAxis(normalized) == null
-        ) {
-            return null
+        if (extractPercentAfter(normalized, "explode", "éclat", "separat") == null && extractExplicitAxis(normalized) == null) {
+            if (isExplodeReset(normalized)) {
+                val steps = listOfNotNull(
+                    namedRevision(rawPrompt),
+                    SpatialAction.SetExplodeFactor(0f)
+                )
+                val summary = if (steps.size == 1) "Explode 0%" else "${steps.size} steps"
+                return freeResponse(CopilotScenarioId.FULL_CLEARANCE_AUDIT, rawPrompt, summary, steps)
+            }
+            if (resetOfAView(normalized) in listOf("view", "vue", "camera")) {
+                val steps = listOfNotNull(
+                    namedRevision(rawPrompt),
+                    SpatialAction.SetExplodeFactor(0f),
+                    SpatialAction.SetSectionCut(enabled = false),
+                    SpatialAction.SetClearanceZones(false),
+                    SpatialAction.SetMeasurementPins(false),
+                    SpatialAction.SetTurntableYaw(SpatialSpecState().turntableYawDeg)
+                )
+                return freeResponse(CopilotScenarioId.NOMINAL_STAGE_RESET, rawPrompt, "${steps.size} steps", steps)
+            }
+            // Leave remaining reset/restore phrases to classifyPromptOrNull so targeted resets never trigger unrelated steps.
+            if (containsAny(normalized, "reset", "reinitial", "réinitial", "restore", "default stage", "nominal stage")) return null
         }
 
         val explicitPart = extractPartId(normalized)
@@ -149,9 +172,10 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             } else {
                 null
             }
+            ?: 0f.takeIf { Regex("""\bdocked\b""").containsMatchIn(normalized) }
         val yawDeltaOrAbsolute = extractYawAngle(normalized)
-        val wantsRevB = containsAny(normalized, "rev b", "rev_b", "rev-b", "variant b", "variante b")
-        val wantsRevA = containsAny(normalized, "rev a", "rev_a", "rev-a", "variant a", "variante a")
+        val revision = namedRevision(rawPrompt)
+        val wantsRevB = revision?.variant == DesignVariant.REV_B_MITIGATED
         val wantsPins = containsAny(normalized, "pin", "épingle", "epingle", "caliper", "jauge")
         val wantsHidePins = containsAny(normalized, "hide pin", "pins off", "no pin", "sans épingle")
         val wantsEnvelopes = containsAny(normalized, "envelope", "enveloppe", "clearance", "keep-out", "zone")
@@ -186,8 +210,11 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             "detach surface"
         )
         val explicitScale = extractScaleMultiplier(normalized)
+        val wantsTightest = normalized.contains("tightest") && !containsAny(normalized, "isolate", "isoler", "isolation")
 
         val hasCustomSignal = explicitPart != null ||
+            wantsTightest ||
+            wantsSection ||
             explicitAxis != null ||
             sectionPercent != null ||
             explodePercent != null ||
@@ -198,7 +225,7 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             wantsSnapSurface ||
             wantsFloatStage ||
             explicitScale != null ||
-            (wantsRevB && (wantsSection || wantsPins))
+            (wantsRevB && wantsPins)
 
         if (!hasCustomSignal) return null
 
@@ -222,15 +249,9 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             summaryTokens += String.format(Locale.US, "Scale %.2fx", clampedScale)
         }
 
-        when {
-            wantsRevB -> {
-                steps += SpatialAction.SetDesignVariant(DesignVariant.REV_B_MITIGATED)
-                summaryTokens += "Rev B"
-            }
-            wantsRevA -> {
-                steps += SpatialAction.SetDesignVariant(DesignVariant.REV_A_BASELINE)
-                summaryTokens += "Rev A"
-            }
+        if (revision != null) {
+            steps += revision
+            summaryTokens += if (wantsRevB) "Rev B" else "Rev A"
         }
 
         if (wantsSectionOff) {
@@ -272,10 +293,14 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             summaryTokens += "3D Pins ON"
         }
 
-        val targetPart = explicitPart ?: if (wantsFocusGap) PartId.AVIONICS_BAY else null
+        val targetPart = explicitPart ?: when {
+            wantsTightest && state != null -> state.auditSummary.tightestPartId
+            wantsFocusGap -> PartId.AVIONICS_BAY
+            else -> null
+        }
         if (targetPart != null) {
             steps += SpatialAction.SelectPart(targetPart)
-            summaryTokens += targetPart.name
+            summaryTokens += "${targetPart.plainName} selected"
         }
 
         if (yawDeltaOrAbsolute != null) {
@@ -297,18 +322,44 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             else -> CopilotScenarioId.FULL_CLEARANCE_AUDIT
         }
 
-        val tokenSummary = summaryTokens.joinToString(" · ").ifEmpty { "${steps.size} DSL ops" }
-        return SpatialCopilotResponse(
-            providerId = PROVIDER_ID,
-            executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
-            scenarioId = scenarioCategory,
-            intentId = FREE_PROMPT_INTENT_ID,
-            userPrompt = rawPrompt,
-            headline = "Free-Form DSL Executed · $tokenSummary",
-            rationale = "Deterministic offline NL planner compiled ${steps.size} spatial operations for \"$rawPrompt\".",
-            actions = steps
-        )
+        val summary = summaryTokens.joinToString(" · ").ifEmpty { "${steps.size} steps" }
+        return freeResponse(scenarioCategory, rawPrompt, summary, steps, opensToFit = explodePercent == null && wantsExplodeWord)
     }
+
+    private fun freeResponse(
+        category: CopilotScenarioId,
+        words: String,
+        summary: String,
+        steps: List<SpatialAction>,
+        opensToFit: Boolean = false
+    ) = SpatialCopilotResponse(
+        providerId = PROVIDER_ID,
+        executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
+        scenarioId = category,
+        intentId = FREE_PROMPT_INTENT_ID,
+        userPrompt = words,
+        headline = "Done · $summary",
+        rationale = "Done offline, without Gemini, from your sentence: \"$words\".",
+        actions = steps,
+        opensToFit = opensToFit
+    )
+
+    private fun namedRevision(words: String): SpatialAction.SetDesignVariant? {
+        val normalized = words.lowercase(Locale.US)
+        return when {
+            containsAny(normalized, "rev b", "rev_b", "rev-b", "variant b", "variante b") -> SpatialAction.SetDesignVariant(DesignVariant.REV_B_MITIGATED)
+            containsAny(normalized, "rev a", "rev_a", "rev-a", "variant a", "variante a") -> SpatialAction.SetDesignVariant(DesignVariant.REV_A_BASELINE)
+            else -> null
+        }
+    }
+
+    private fun isStageReset(normalized: String): Boolean =
+        STANDALONE_RESET.matches(normalized) || STAGE_RESET_TARGET.containsMatchIn(normalized)
+
+    private fun isExplodeReset(normalized: String): Boolean = RESET_OF_EXPLODE.containsMatchIn(normalized)
+
+    /** Matches a view or camera reset that keeps the approved geometry intact. */
+    private fun resetOfAView(normalized: String): String? = RESET_OF_A_VIEW.find(normalized)?.groupValues?.get(1)
 
     private fun extractPartId(normalized: String): PartId? = when {
         containsAny(normalized, "m4-str-010", "str-010", "collar", "berthing ring", "base ring", "collier") ->
@@ -379,10 +430,10 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             providerId = PROVIDER_ID,
             executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
             scenarioId = scenarioId,
-            intentId = "INT-AUDIT-01",
+            intentId = scenarioId.intentId,
             userPrompt = prompt,
             headline = "Audit Complete · 2 Keep-Out Advisories & 3 Nominal (Rev A)",
-            rationale = "Flagged M4-AVN-210 (-10.5 mm HV harness bend) and M4-OPT-402 (-20.0 mm FOV cone). 3D pins and shells active at 45% stroke.",
+            rationale = "Flagged the ${GapNames.CABLE} (10.5 mm short) and the ${GapNames.LIDAR} (20.0 mm short). 3D pins and shells active.",
             actions = listOf(
                 SpatialAction.SetDesignVariant(DesignVariant.REV_A_BASELINE),
                 SpatialAction.SetSectionCut(enabled = false),
@@ -398,10 +449,10 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             providerId = PROVIDER_ID,
             executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
             scenarioId = scenarioId,
-            intentId = "INT-ISO-02",
+            intentId = scenarioId.intentId,
             userPrompt = prompt,
             headline = "Critical Gaps Isolated · M4-AVN-210 (-10.5 mm) & M4-OPT-402 (-20.0 mm)",
-            rationale = "Opened 75% kinematic separation and rotated -28 deg to expose port bulkhead bend radius and upper LiDAR FOV cone.",
+            rationale = "Opened the module and rotated -28 deg to show the ${GapNames.CABLE} and the ${GapNames.LIDAR}.",
             actions = listOf(
                 SpatialAction.SetDesignVariant(DesignVariant.REV_A_BASELINE),
                 SpatialAction.SetSectionCut(enabled = false),
@@ -417,7 +468,7 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             providerId = PROVIDER_ID,
             executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
             scenarioId = scenarioId,
-            intentId = "INT-SEC-03",
+            intentId = scenarioId.intentId,
             userPrompt = prompt,
             headline = "X-Axis Cross-Section Active (0.00 m) · Core Sliced & Radiator Masked",
             rationale = "Starboard radiator M4-THM-305 masked; M4-FLD-104 & M4-STR-010 sectioned along X = 0.00 m with 3D pins anchored.",
@@ -440,7 +491,7 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             providerId = PROVIDER_ID,
             executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
             scenarioId = scenarioId,
-            intentId = "INT-REVB-04",
+            intentId = scenarioId.intentId,
             userPrompt = prompt,
             headline = "Rev B Verified · 0 Advisory (5/5 Modules Nominal Emerald)",
             rationale = "Applied -42 mm outboard bracket on M4-AVN-210 (+31.5 mm margin) & +32 mm riser on M4-OPT-402 (+30.0 mm margin).",
@@ -459,7 +510,7 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
             providerId = PROVIDER_ID,
             executionMode = CopilotExecutionMode.OFFLINE_DETERMINISTIC,
             scenarioId = scenarioId,
-            intentId = "INT-RST-05",
+            intentId = scenarioId.intentId,
             userPrompt = prompt,
             headline = "Nominal Flight Datum Restored · ORBITAL-DOCK-M4 (0% Docked)",
             rationale = "Returned to Rev A docked datum (-18 deg yaw) with section plane, clearance shells, and 3D pins stowed.",
@@ -475,6 +526,14 @@ class OfflineDeterministicCopilotClient : SpatialCopilotClient {
     companion object {
         const val PROVIDER_ID: String = "offline-deterministic-v2"
         const val FREE_PROMPT_INTENT_ID: String = "INT-FREE-NL"
+        private val STANDALONE_RESET =
+            Regex("""^(?:reset|restore|reinitiali\w*|réinitiali\w*)[.!?]*$""")
+        private val STAGE_RESET_TARGET =
+            Regex("""\b(?:stage|workbench|banc|nominal|defaults?|all|everything|plan|workspace)\b""")
+        private val RESET_OF_EXPLODE =
+            Regex("""\b(?:reset|restore|reinitiali\w*|réinitiali\w*)\s+(?:the\s+|la\s+|l'|les\s+|3d\s+)*(?:exploded?\s+(?:view|vue)|(?:view|vue)\s+(?:éclat\w*|eclat\w*)|explode|éclat\w*|eclat\w*|separat\w*(?:\s+stroke)?)\b""")
+        private val RESET_OF_A_VIEW =
+            Regex("""\b(?:reset|restore|reinitiali\w*|réinitiali\w*)\s+(?:the\s+|la\s+|les\s+|3d\s+)*(view|vue|camera)\b""")
 
         fun isNegatedPrompt(rawPrompt: String): Boolean =
             Regex(

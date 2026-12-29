@@ -1,0 +1,1892 @@
+{
+  "schema": "spatialspec.fable-ga-regression-cases/1",
+  "reference": "2026-12-22_pico-ga-revue-fable.md",
+  "lengths": [
+    {
+      "id": "B1-inboard-decimal",
+      "text": "Move the avionics bay 10.5 mm inboard.",
+      "lengths": [
+        [
+          "10.5 mm",
+          10.5,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-cm-down",
+      "text": "Move the bay 4.5 cm down.",
+      "lengths": [
+        [
+          "4.5 cm",
+          45,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-mm-down-decimal",
+      "text": "Shift the bay 20.5 mm down.",
+      "lengths": [
+        [
+          "20.5 mm",
+          20.5,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-vertically-decimal",
+      "text": "Move the bay 12.5 mm vertically.",
+      "lengths": [
+        [
+          "12.5 mm",
+          12.5,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-vertically-integer",
+      "text": "Move the bay 12 mm vertically.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-lateral-signed-decimal",
+      "text": "Shift the avionics bay +11.5 mm laterally.",
+      "lengths": [
+        [
+          "11.5 mm",
+          11.5,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B1-raise-decimal",
+      "text": "Raise the LiDAR dome 21.5 mm.",
+      "lengths": [
+        [
+          "21.5 mm",
+          21.5,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-until-space",
+      "text": "Shift the avionics bay until there is 25 mm of space to the core.",
+      "lengths": [
+        [
+          "25 mm",
+          25,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-until-sits",
+      "text": "Lower the bay until it sits 60 mm under the core.",
+      "lengths": [
+        [
+          "60 mm",
+          60,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-until-over",
+      "text": "Lower the bay until it is 30 mm over the base ring.",
+      "lengths": [
+        [
+          "30 mm",
+          30,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-toward-dome",
+      "text": "Move the bay 21 mm toward the dome.",
+      "lengths": [
+        [
+          "21 mm",
+          21,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-away-from-dome",
+      "text": "Move the bay 12 mm away from the dome.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-upward",
+      "text": "Move the bay 12 mm upward.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-upwards",
+      "text": "Move the bay 12 mm upwards.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-downward",
+      "text": "Move the bay 12 mm downward.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-downwards",
+      "text": "Move the bay 12 mm downwards.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-left-after",
+      "text": "Move the bay 12 mm left.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-right-after",
+      "text": "Move the bay 12 mm right.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-along-x-no-sign",
+      "text": "Move the bay 12 mm along X.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-toward-unknown-target",
+      "text": "Move the bay 12 mm toward the lamp.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "M3-want-to-move",
+      "text": "I want to move the bay 12 mm outboard.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "M3-need-to-lower",
+      "text": "We need to lower the avionics bay by 20 mm.",
+      "lengths": [
+        [
+          "20 mm",
+          20,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "M3-try-to-shift",
+      "text": "Try to shift the bay 10 mm down.",
+      "lengths": [
+        [
+          "10 mm",
+          10,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "M3-to-the-left",
+      "text": "Move the bay to the left by 12 mm.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "M4-purpose-before-number",
+      "text": "Move the bay until 12 mm outboard.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-frozen-conflict-lowering-it",
+      "text": "lowering it by 20 mm",
+      "lengths": [
+        [
+          "20 mm",
+          20,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-frozen-move-bay",
+      "text": "Move the bay 12 mm outboard",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-frozen-raising-dome",
+      "text": "raising the dome 8 mm",
+      "lengths": [
+        [
+          "8 mm",
+          8,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B2-frozen-try-shifting",
+      "text": "Try shifting the bay 10 mm down",
+      "lengths": [
+        [
+          "10 mm",
+          10,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-unit-0-atleast",
+      "text": "Our LiDAR needs at least 2 ft above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-0-alone",
+      "text": "Our LiDAR needs 2 ft above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-1-atleast",
+      "text": "Our LiDAR needs at least 2 feet above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-1-alone",
+      "text": "Our LiDAR needs 2 feet above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-2-atleast",
+      "text": "Our LiDAR needs at least 2 foot above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-2-alone",
+      "text": "Our LiDAR needs 2 foot above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-3-atleast",
+      "text": "Our LiDAR needs at least 2' above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-3-alone",
+      "text": "Our LiDAR needs 2' above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-4-atleast",
+      "text": "Our LiDAR needs at least 2 cms above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-4-alone",
+      "text": "Our LiDAR needs 2 cms above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-5-atleast",
+      "text": "Our LiDAR needs at least 2 mms above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-5-alone",
+      "text": "Our LiDAR needs 2 mms above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-6-atleast",
+      "text": "Our LiDAR needs at least 2 ins above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-6-alone",
+      "text": "Our LiDAR needs 2 ins above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-7-atleast",
+      "text": "Our LiDAR needs at least 2 inchs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-7-alone",
+      "text": "Our LiDAR needs 2 inchs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-8-atleast",
+      "text": "Our LiDAR needs at least 2 in. above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-8-alone",
+      "text": "Our LiDAR needs 2 in. above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-9-atleast",
+      "text": "Our LiDAR needs at least 2 millimetrs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-9-alone",
+      "text": "Our LiDAR needs 2 millimetrs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-10-atleast",
+      "text": "Our LiDAR needs at least 2 centimetrs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-10-alone",
+      "text": "Our LiDAR needs 2 centimetrs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-11-atleast",
+      "text": "Our LiDAR needs at least 2 metrs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-11-alone",
+      "text": "Our LiDAR needs 2 metrs above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-12-atleast",
+      "text": "Our LiDAR needs at least 2 yd above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-12-alone",
+      "text": "Our LiDAR needs 2 yd above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-13-atleast",
+      "text": "Our LiDAR needs at least 2 yds above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-13-alone",
+      "text": "Our LiDAR needs 2 yds above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-14-atleast",
+      "text": "Our LiDAR needs at least 2 yard above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-14-alone",
+      "text": "Our LiDAR needs 2 yard above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-15-atleast",
+      "text": "Our LiDAR needs at least 2 yards above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-15-alone",
+      "text": "Our LiDAR needs 2 yards above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-16-atleast",
+      "text": "Our LiDAR needs at least 2 um above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-16-alone",
+      "text": "Our LiDAR needs 2 um above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-17-atleast",
+      "text": "Our LiDAR needs at least 2 µm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-17-alone",
+      "text": "Our LiDAR needs 2 µm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-18-atleast",
+      "text": "Our LiDAR needs at least 2 μm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-18-alone",
+      "text": "Our LiDAR needs 2 μm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-19-atleast",
+      "text": "Our LiDAR needs at least 2 nm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-19-alone",
+      "text": "Our LiDAR needs 2 nm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-20-atleast",
+      "text": "Our LiDAR needs at least 2 km above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-20-alone",
+      "text": "Our LiDAR needs 2 km above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-21-atleast",
+      "text": "Our LiDAR needs at least 2 kms above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-21-alone",
+      "text": "Our LiDAR needs 2 kms above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-22-atleast",
+      "text": "Our LiDAR needs at least 2 mil above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-22-alone",
+      "text": "Our LiDAR needs 2 mil above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-23-atleast",
+      "text": "Our LiDAR needs at least 2 mils above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-23-alone",
+      "text": "Our LiDAR needs 2 mils above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-24-atleast",
+      "text": "Our LiDAR needs at least 2 micron above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-24-alone",
+      "text": "Our LiDAR needs 2 micron above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-25-atleast",
+      "text": "Our LiDAR needs at least 2 microns above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-unit-25-alone",
+      "text": "Our LiDAR needs 2 microns above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-in-bare-atleast",
+      "text": "Our LiDAR needs at least 4 in above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-in-bare-move-ok",
+      "text": "move 12 in the X axis",
+      "lengths": []
+    },
+    {
+      "id": "B3-greater-symbol",
+      "text": "Need gap > 110 above the bay.",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-fat-arrow",
+      "text": "Need gap =>110 above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-greater-than",
+      "text": "Need gap greater than 110 above the bay.",
+      "lengths": [
+        [
+          "110",
+          110,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-plus-suffix",
+      "text": "Our LiDAR needs 110+ mm above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-or-more-untyped",
+      "text": "Need 110 or more clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-minimum-suffix",
+      "text": "Need 110 minimum clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-comma-and-list",
+      "text": "Need 110, and 30 mm clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-or-list",
+      "text": "Need 110 or 30 mm clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-then-list",
+      "text": "Need 110 then 30 mm clearance.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-typed-then-bare",
+      "text": "Give the bay at least 45 mm from the core and 30 below the dome.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "B3-or-more-typed-ok",
+      "text": "30 mm or more",
+      "lengths": [
+        [
+          "30 mm",
+          30,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-triple-and-ok",
+      "text": "Need 110 and 30 and 25 mm clearance.",
+      "lengths": [
+        [
+          "110 mm",
+          110,
+          "CLEARANCE"
+        ],
+        [
+          "30 mm",
+          30,
+          "CLEARANCE"
+        ],
+        [
+          "25 mm",
+          25,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "B3-ok-screws",
+      "text": "3 M5 screws",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-level",
+      "text": "level 2 redesign, rule R1",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-explode",
+      "text": "explode to 75%",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-scale",
+      "text": "scale 1.5x",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-rotate",
+      "text": "rotate 30 degrees",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-upper-deg",
+      "text": "rotate by less than 30 degrees",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-parts",
+      "text": "at least 2 parts",
+      "lengths": []
+    },
+    {
+      "id": "B3-ok-percent",
+      "text": "at least 50 percent",
+      "lengths": []
+    },
+    {
+      "id": "M1-dont-curly",
+      "text": "Don’t move the avionics bay 12 mm; leave R1 alone.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-dont-straight",
+      "text": "Don't move the avionics bay 12 mm; leave R1 alone.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-do-not",
+      "text": "Do not move the avionics bay 12 mm; leave R1 alone.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-never-ever",
+      "text": "Never, ever move the avionics bay 12 mm.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-never",
+      "text": "Never move the avionics bay 12 mm.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-avoid",
+      "text": "Avoid moving the avionics bay 12 mm.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-instead-of",
+      "text": "Instead of moving the avionics bay 12 mm, keep it.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-without",
+      "text": "without moving the avionics bay 12 mm",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-never-want-to-move",
+      "text": "We never want to move the avionics bay 12 mm.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-avoid-shifting",
+      "text": "Avoid shifting the bay 10 mm.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "M1-negation-other-clause-ok",
+      "text": "Move the bay 12 mm outboard; leave R1 alone, don't move the dome.",
+      "lengths": [
+        [
+          "12 mm",
+          12,
+          "MOVE"
+        ]
+      ]
+    },
+    {
+      "id": "M2-le",
+      "text": "Keep the bay gap <= 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-le-unicode",
+      "text": "Keep the bay gap ≤ 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-lt",
+      "text": "Keep the bay gap < 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-not-over",
+      "text": "Keep the bay gap not over 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-not-exceeding",
+      "text": "Keep the bay gap not exceeding 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-not-greater-than",
+      "text": "Keep the bay gap not greater than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-no-larger-than",
+      "text": "Keep the bay gap no larger than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-smaller-than",
+      "text": "Keep the bay gap smaller than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-within",
+      "text": "Keep the bay gap within 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-max-dot",
+      "text": "Keep the bay gap max. 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-maximum-colon",
+      "text": "Keep the bay gap maximum: 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-num-max",
+      "text": "Keep the bay gap 10 mm max.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-num-or-less",
+      "text": "Keep the bay gap 10 mm or less.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-must-not-exceed",
+      "text": "Keep the bay gap must not exceed 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-not-above",
+      "text": "Keep the bay gap not above 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-no-greater-than",
+      "text": "Keep the bay gap no greater than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-fewer-than",
+      "text": "Keep the bay gap fewer than 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-at-most",
+      "text": "Keep the bay gap at most 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "M2-up-to",
+      "text": "Keep the bay gap up to 10 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-R1-maximum-suffix",
+      "text": "Keep the bay gap to 10 mm maximum and fix R1.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-R1-at-most-suffix",
+      "text": "Keep the bay gap to 10 mm at most.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-R1-or-under-suffix",
+      "text": "Keep the bay gap to 10 mm or under.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-R1-or-below-suffix",
+      "text": "Keep the bay gap to 10 mm or below.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-R6-in-above",
+      "text": "Our LiDAR needs 4 in above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "FABLE-S3-to-before-number",
+      "text": "Lower the bay to 40 mm.",
+      "lengths": [
+        [
+          "40 mm",
+          40,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S3-greater-than-45mm",
+      "text": "Need a gap greater than 45 mm from the core.",
+      "lengths": [
+        [
+          "45 mm",
+          45,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S3-gt-45mm",
+      "text": "Need a gap > 45 mm from the core.",
+      "lengths": [
+        [
+          "45 mm",
+          45,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S3-gt-not-length-pct",
+      "text": "Gain > 10% clearance.",
+      "lengths": []
+    },
+    {
+      "id": "FABLE-S3-greater-than-in-above",
+      "text": "Our LiDAR needs greater than 4 in above the bay.",
+      "stop": "NUMBER_FORMAT"
+    },
+    {
+      "id": "FABLE-S3-whitelist-clear-of",
+      "text": "Lower the bay 40 mm clear of the dome.",
+      "lengths": [
+        [
+          "40 mm",
+          40,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S3-whitelist-cooling-airflow",
+      "text": "Push the avionics bay outboard 60 mm of cooling airflow.",
+      "lengths": [
+        [
+          "60 mm",
+          60,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S31-gt-or-equal-45",
+      "text": "Gap greater than or equal to 45.",
+      "lengths": [
+        [
+          "45",
+          45,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S31-more-or-equal-45",
+      "text": "Gap more than or equal to 45.",
+      "lengths": [
+        [
+          "45",
+          45,
+          "CLEARANCE"
+        ]
+      ]
+    },
+    {
+      "id": "FABLE-S31-must-not-be-gt",
+      "text": "The gap must not be greater than 45 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-S31-must-not-be-gt-sym",
+      "text": "The gap must not be > 45 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-S31-not-be-gt",
+      "text": "Gap not be greater than 45 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-S31-not-be-gt-sym",
+      "text": "Gap not be > 45 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-S31-must-not-be-gt-pct",
+      "text": "Gain must not be > 10%.",
+      "lengths": []
+    },
+    {
+      "id": "FABLE-D4B-less-or-equal-45mm",
+      "text": "Keep the gap less than or equal to 45 mm.",
+      "stop": "UPPER_BOUND"
+    },
+    {
+      "id": "FABLE-D4B-smaller-or-equal-45mm",
+      "text": "Keep the gap smaller than or equal to 45 mm.",
+      "stop": "UPPER_BOUND"
+    }
+  ],
+  "verifier": [
+    {
+      "id": "B1-inboard-decimal",
+      "sentence": "Move the avionics bay 10.5 mm inboard.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -10.5,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30,
+        "R2": 26
+      },
+      "uncovered": [
+        "10.5 mm"
+      ]
+    },
+    {
+      "id": "B1-cm-down",
+      "sentence": "Move the bay 4.5 cm down.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -45,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 64.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "4.5 cm"
+      ]
+    },
+    {
+      "id": "B1-mm-down-decimal",
+      "sentence": "Shift the bay 20.5 mm down.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -20.5,
+          -20,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 40,
+        "R2": 25
+      },
+      "uncovered": [
+        "20.5 mm"
+      ]
+    },
+    {
+      "id": "B1-vertically-decimal",
+      "sentence": "Move the bay 12.5 mm vertically.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12.5,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 32,
+        "R2": 5
+      },
+      "uncovered": [
+        "12.5 mm"
+      ]
+    },
+    {
+      "id": "B1-signed-lateral",
+      "sentence": "Shift the avionics bay +11.5 mm laterally.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11.5,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 31,
+        "R2": 5
+      },
+      "uncovered": [
+        "11.5 mm"
+      ]
+    },
+    {
+      "id": "B1-raise-decimal",
+      "sentence": "Raise the LiDAR dome 21.5 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21.5,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26.5
+      },
+      "uncovered": [
+        "21.5 mm"
+      ]
+    },
+    {
+      "id": "B2-until-space",
+      "sentence": "Shift the avionics bay until there is 25 mm of space to the core.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          0,
+          -25,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 19.5,
+        "R2": 30
+      },
+      "uncovered": [
+        "25 mm"
+      ]
+    },
+    {
+      "id": "B2-until-sits",
+      "sentence": "Lower the bay until it sits 60 mm under the core.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -60,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 65
+      },
+      "uncovered": [
+        "60 mm"
+      ]
+    },
+    {
+      "id": "B2-until-over",
+      "sentence": "Lower the bay until it is 30 mm over the base ring.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -30,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 35
+      },
+      "uncovered": [
+        "30 mm"
+      ]
+    },
+    {
+      "id": "B2-toward-dome",
+      "sentence": "Move the bay 21 mm toward the dome.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "21 mm"
+      ]
+    },
+    {
+      "id": "B2-upward",
+      "sentence": "Move the bay 12 mm upward.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -12,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 17
+      },
+      "uncovered": [
+        "12 mm"
+      ]
+    },
+    {
+      "id": "B3-feet",
+      "sentence": "Our LiDAR needs at least 2 feet above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-ins",
+      "sentence": "Our LiDAR needs 4 ins above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-in-bare",
+      "sentence": "Our LiDAR needs at least 4 in above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-plus",
+      "sentence": "Our LiDAR needs 110+ mm above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-gt",
+      "sentence": "Need gap > 110 above the bay.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "110"
+      ]
+    },
+    {
+      "id": "B3-or-more-untyped",
+      "sentence": "Need 110 or more clearance.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-typed-then-bare",
+      "sentence": "Give the bay at least 45 mm from the core and 30 below the dome.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -26,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          45
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 45.5,
+        "R2": 26,
+        "G1": 45.5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "B3-comma-list",
+      "sentence": "Need 110, and 30 mm clearance.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26,
+        "G1": 30.5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M1-negated-with-rule",
+      "sentence": "Don’t move the avionics bay 12 mm; leave R1 alone.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5,
+        "G1": 31.5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M1-never-ever",
+      "sentence": "Never, ever move the avionics bay 12 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M2-le-symbol",
+      "sentence": "Keep the bay gap <= 10 mm and fix R1.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26,
+        "G1": 30.5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M2-postfix-max",
+      "sentence": "Keep the bay gap 10 mm max and fix R1.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26,
+        "G1": 30.5
+      },
+      "uncovered_nonempty": true
+    },
+    {
+      "id": "M3-want-to-move",
+      "sentence": "I want to move the bay 12 mm outboard.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "PARTIAL",
+      "refusals": [],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5
+      },
+      "uncovered": []
+    },
+    {
+      "id": "M3-try-to-shift",
+      "sentence": "Try to shift the bay 10 mm down.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -10,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "PARTIAL",
+      "refusals": [],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 15
+      },
+      "uncovered": []
+    },
+    {
+      "id": "M3-to-the-left",
+      "sentence": "Move the bay to the left by 12 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "PARTIAL",
+      "refusals": [],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5
+      },
+      "uncovered": []
+    },
+    {
+      "id": "M3-need-to-lower",
+      "sentence": "We need to lower the avionics bay by 20 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          0,
+          -20,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "PARTIAL",
+      "refusals": [],
+      "gaps_mm": {
+        "R1": 19.5,
+        "R2": 25
+      },
+      "uncovered": []
+    },
+    {
+      "id": "M3-need-to-lower-no-move",
+      "sentence": "We need to lower the avionics bay by 20 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          0,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          30
+        ]
+      ],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 5,
+        "G1": 30.5
+      },
+      "uncovered": [
+        "20 mm"
+      ]
+    },
+    {
+      "id": "M4-purpose-before-guard",
+      "sentence": "Move the bay until 12 mm outboard.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -12,
+          0,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 31.5,
+        "R2": 5
+      },
+      "uncovered": [
+        "12 mm"
+      ]
+    },
+    {
+      "id": "FABLE-S3-to-before-number",
+      "sentence": "Lower the bay to 40 mm.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -40,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 45
+      },
+      "uncovered": [
+        "40 mm"
+      ]
+    },
+    {
+      "id": "FABLE-S3-whitelist-clear-of",
+      "sentence": "Lower the bay 40 mm clear of the dome.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -40,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 45
+      },
+      "uncovered": [
+        "40 mm"
+      ]
+    },
+    {
+      "id": "FABLE-S3-whitelist-cooling-airflow",
+      "sentence": "Push the avionics bay outboard 60 mm of cooling airflow.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -60,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 79.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "60 mm"
+      ]
+    },
+    {
+      "id": "FABLE-S3-greater-than-45mm-ok",
+      "sentence": "Need a gap greater than 45 mm from the core.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -26,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          45
+        ]
+      ],
+      "verdict": "VERIFIED",
+      "refusals": [],
+      "gaps_mm": {
+        "R1": 45.5,
+        "R2": 26,
+        "G1": 45.5
+      },
+      "uncovered": []
+    },
+    {
+      "id": "FABLE-S3-gt-45mm-ok",
+      "sentence": "Need a gap > 45 mm from the core.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -26,
+          -21,
+          0
+        ]
+      },
+      "rules": [
+        [
+          "AVIONICS_BAY",
+          "CORE_MANIFOLD",
+          "X",
+          45
+        ]
+      ],
+      "verdict": "VERIFIED",
+      "refusals": [],
+      "gaps_mm": {
+        "R1": 45.5,
+        "R2": 26,
+        "G1": 45.5
+      },
+      "uncovered": []
+    },
+    {
+      "id": "FABLE-S31-gt-or-equal-45-no-rule",
+      "sentence": "Gap greater than or equal to 45.",
+      "level": 2,
+      "moves": {
+        "AVIONICS_BAY": [
+          -11,
+          -21,
+          0
+        ]
+      },
+      "rules": [],
+      "verdict": "REJECTED",
+      "refusals": [
+        "UNCOVERED_REQUIREMENT"
+      ],
+      "gaps_mm": {
+        "R1": 30.5,
+        "R2": 26
+      },
+      "uncovered": [
+        "45"
+      ]
+    }
+  ]
+}

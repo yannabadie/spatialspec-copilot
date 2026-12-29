@@ -124,7 +124,7 @@ class AdversarialReviewRegressionTest {
         assertEquals(SurfaceDiscoveryState.TABLE_LOST, lost.surfaceDiscoveryState)
         assertTrue(lost.surfaceBadgeLabel.contains("TABLE LOST"))
         assertTrue(lost.surfaceCandidates.isEmpty())
-        assertTrue(lost.copilotHeadline.contains("Lost"))
+        assertEquals("Table lost · press Rescan", lost.copilotHeadline)
 
         val floating = SpatialSpecState()
         val resetFloating = SpatialSpecReducer.reduce(floating, SpatialAction.ResetWorkspace)

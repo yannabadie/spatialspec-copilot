@@ -1,0 +1,16 @@
+{
+  "schema": "spatialspec.sentence-cases/1",
+  "cases": [
+    {"raw": "  Give  the bay 45 mm ", "clean": "Give the bay 45 mm"},
+    {"raw": "at\tleast\n45 mm", "clean": "at least 45 mm"},
+    {"raw": "45\u00a0mm and 30\u202fmm", "clean": "45 mm and 30 mm"},
+    {"raw": "\ufeffat least\u200b 45 mm", "clean": "at least 45 mm"},
+    {"raw": "a\u0000b", "clean": "ab"},
+    {"raw": "cafe\u0301", "clean": "caf\u00e9"},
+    {"raw": "e\u200d\u0301", "clean": "\u00e9"},
+    {"raw": "2.5\u2003\u2009cm", "clean": "2.5 cm"},
+    {"raw": "\u201c30 mm\u201d \u2013 it\u2019s tight", "clean": "\u201c30 mm\u201d \u2013 it\u2019s tight"},
+    {"raw": "\u3000 \u00a0", "clean": ""},
+    {"raw": "\ud83d\udee0\ufe0f 45 mm", "clean": "\ud83d\udee0\ufe0f 45 mm"}
+  ]
+}

@@ -2,6 +2,7 @@ package com.yannabadie.spatialspeccopilot
 
 import com.yannabadie.spatialspeccopilot.model.SpatialAction
 import com.yannabadie.spatialspeccopilot.model.DesignVariant
+import com.yannabadie.spatialspeccopilot.model.FloorArrowPolicy
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecReducer
 import com.yannabadie.spatialspeccopilot.model.SpatialSpecState
 import com.yannabadie.spatialspeccopilot.model.TableFitPlanner
@@ -10,6 +11,7 @@ import com.yannabadie.spatialspeccopilot.scene.NativeAnchorEvidence
 import com.yannabadie.spatialspeccopilot.scene.NativePlaneCandidate
 import com.yannabadie.spatialspeccopilot.scene.SceneSurfaceCatalog
 import com.yannabadie.spatialspeccopilot.scene.SurfaceAnchorAnalyzer
+import com.yannabadie.spatialspeccopilot.scene.SceneAccessWatch
 import com.yannabadie.spatialspeccopilot.scene.SurfacePermissionState
 import com.yannabadie.spatialspeccopilot.scene.SurfacePlacementMode
 import com.yannabadie.spatialspeccopilot.scene.SurfaceProbeConfig
@@ -19,6 +21,7 @@ import com.yannabadie.spatialspeccopilot.scene.SceneRuntimeCapabilities
 import com.yannabadie.spatialspeccopilot.scene.DetectedHorizontalSurface
 import com.yannabadie.spatialspeccopilot.scene.SurfaceContourPoint
 import kotlin.math.abs
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -246,6 +249,7 @@ class SceneSurfaceAnalyzerTest {
         )
         assertEquals(SurfaceDiscoveryState.FLOOR_ONLY, floorOnly.discoveryState)
         assertTrue(floorOnly.accepted.isEmpty())
+        assertFalse("the search goes on", floorOnly.tableKnown)
 
         val otherOnly = SceneSurfaceCatalog.classifyTables(
             listOf(
@@ -261,6 +265,7 @@ class SceneSurfaceAnalyzerTest {
         )
         assertEquals(SurfaceDiscoveryState.OTHER_LABELS, otherOnly.discoveryState)
         assertTrue(otherOnly.accepted.isEmpty())
+        assertFalse(otherOnly.tableKnown)
 
         // Museum table 15 m away is explicitly rejected (TABLE_TOO_FAR), never clamped.
         val tooFar = SceneSurfaceCatalog.classifyTables(
@@ -278,6 +283,7 @@ class SceneSurfaceAnalyzerTest {
         assertEquals(SurfaceDiscoveryState.TABLE_TOO_FAR, tooFar.discoveryState)
         assertTrue(tooFar.accepted.isEmpty())
         assertEquals(14.47f, tooFar.rejectedTableDistanceMeters ?: 0f, 0.05f)
+        assertTrue("a table too far ends the search as well", tooFar.tableKnown)
 
         // The living-room coffee table ~0.43 m from the user and 0.54 m high is accepted.
         val coffee = SceneSurfaceCatalog.classifyTables(
@@ -294,6 +300,7 @@ class SceneSurfaceAnalyzerTest {
         )
         assertEquals(SurfaceDiscoveryState.TABLE_READY, coffee.discoveryState)
         assertEquals(1, coffee.accepted.size)
+        assertTrue(coffee.tableKnown)
         assertEquals(1.564f, coffee.accepted.first().widthMeters, 0.001f)
         assertEquals(0.927f, coffee.accepted.first().depthMeters, 0.001f)
 
@@ -360,10 +367,12 @@ class SceneSurfaceAnalyzerTest {
         val tooFarState = SpatialSpecState(
             surfaceDiscoveryState = SurfaceDiscoveryState.TABLE_TOO_FAR,
             surfaceRejectedTableDistanceMeters = 14.47f,
+            surfaceViewerPoseAvailable = true,
             detectedSurface = SceneSurfaceCatalog.referenceFallbackTabletop
         )
-        assertTrue(tooFarState.surfaceBadgeLabel.contains("TABLE TOO FAR"))
-        assertTrue(tooFarState.surfaceBadgeLabel.contains("14.5 m > 2.5 m"))
+        assertEquals("SURFACE · TABLE TOO FAR (14.5 m > 2.5 m) · FLOATING", tooFarState.surfaceBadgeLabel)
+        assertEquals("SURFACE · TABLE TOO FAR · FLOATING", tooFarState.copy(surfaceRejectedTableDistanceMeters = null).surfaceBadgeLabel)
+        assertTrue(tooFarState.copy(surfacePlacementMode = SurfacePlacementMode.REFERENCE_FALLBACK).surfaceBadgeLabel.endsWith("· REFERENCE ONLY"))
 
         val otherState = SpatialSpecState(
             surfaceDiscoveryState = SurfaceDiscoveryState.OTHER_LABELS,
@@ -511,6 +520,7 @@ class SceneSurfaceAnalyzerTest {
         )
         assertFalse(downwardClassification.discoveryState == SurfaceDiscoveryState.TABLE_READY)
         assertEquals(null, downwardClassification.farTable)
+        assertFalse("the underside of a table does not end the search", downwardClassification.tableKnown)
         val classification = SceneSurfaceCatalog.classifyTables(listOf(plane))
         assertEquals(SurfaceDiscoveryState.TABLE_TOO_FAR, classification.discoveryState)
         assertTrue(classification.accepted.isEmpty())
@@ -534,7 +544,7 @@ class SceneSurfaceAnalyzerTest {
             nearestTableDistanceMeters = 3.395f
         )
         val guided = SpatialSpecReducer.reduce(
-            SpatialSpecState(),
+            SpatialSpecState(surfaceViewerPoseAvailable = true),
             SpatialAction.SyncSurfaceProbeOutcome(
                 capabilities = caps,
                 surface = SceneSurfaceCatalog.referenceFallbackTabletop,
@@ -564,6 +574,30 @@ class SceneSurfaceAnalyzerTest {
         assertEquals(SurfaceSource.PLANE_ANCHOR, approached.detectedSurface.source)
         assertEquals(null, approached.surfaceFarTable)
         assertEquals(-2.05f + 0f, approached.surfaceViewerX, 0.0001f)
+    }
+
+    @Test
+    fun theArrowThatLeadsToAFarTableLiesOnTheFloor() {
+        val table = NativePlaneCandidate(
+            anchorUuid = "far-table",
+            semanticLabel = "TABLE",
+            isHorizontalUpward = true,
+            positionX = -3.32f,
+            positionY = 0.74f,
+            positionZ = -0.70f,
+            widthMeters = 0.341f,
+            depthMeters = 0.342f
+        )
+        fun floor(height: Float, side: Float = 5f) =
+            table.copy(anchorUuid = "floor-$height", semanticLabel = "FLOOR", positionY = height, widthMeters = side, depthMeters = side)
+        fun arrowHeight(vararg floors: NativePlaneCandidate): Float {
+            val far = SceneSurfaceCatalog.classifyTables(listOf(table) + floors).farTable
+            return FloorArrowPolicy.place(viewer = Vec3(0f, 1.64f, 0f), headingDegrees = 0f, table = far!!).start.y
+        }
+        assertEquals("a real room", 0f, arrowHeight(floor(0f)), 0.02f)
+        assertEquals("the emulator's bedroom, whose floor is higher", 0.401f, arrowHeight(floor(0.401f)), 0.02f)
+        assertEquals("the main floor, not a step, nor the floor above", 0f, arrowHeight(floor(0.35f, side = 1f), floor(0f), floor(2.9f, side = 20f)), 0.02f)
+        assertEquals("no floor seen", 0f, arrowHeight(), 0.02f)
     }
 
     @Test
@@ -629,9 +663,41 @@ class SceneSurfaceAnalyzerTest {
                 discoveryState = SurfaceDiscoveryState.OTHER_LABELS
             )
         )
-        val sentence = emptyRoom.surfaceGuidanceText ?: ""
-        assertTrue(sentence, sentence.contains("No table found in this room"))
-        assertTrue(sentence, sentence.contains("living room"))
+        assertEquals("No table found here. Look at a clear table, then press Rescan.", emptyRoom.surfaceGuidanceText)
+    }
+
+    @Test
+    fun planeTableMatchedToMeshTopKeepsMeshAnchorUuidForPresenceWatchdog() {
+        val plane = NativePlaneCandidate(
+            anchorUuid = "bedside-plane-table",
+            semanticLabel = "TABLE",
+            isHorizontalUpward = true,
+            positionX = -0.02f,
+            positionY = 0.75f,
+            positionZ = -1.45f,
+            widthMeters = 0.341f,
+            depthMeters = 0.342f,
+            source = SurfaceSource.PLANE_ANCHOR
+        )
+        val meshTop = NativePlaneCandidate(
+            anchorUuid = "bedside-mesh-037",
+            semanticLabel = "MESH_TABLE_SURFACE",
+            isHorizontalUpward = true,
+            positionX = -0.023f,
+            positionY = 0.743f,
+            positionZ = -1.455f,
+            widthMeters = 0.318f,
+            depthMeters = 0.318f,
+            source = SurfaceSource.MESH_ANCHOR,
+            heightMethod = "MESH_GEOMETRY_FIT_UNLABELED"
+        )
+        val classification = SceneSurfaceCatalog.classifyTables(listOf(plane, meshTop))
+        assertEquals(SurfaceDiscoveryState.TABLE_READY, classification.discoveryState)
+        val table = classification.accepted.single()
+        assertEquals(SurfaceSource.MESH_ANCHOR, table.source)
+        assertEquals("bedside-mesh-037", table.anchorUuid)
+        assertEquals("PICO-MESH-BEDSIDE-", table.surfaceId.take("PICO-MESH-BEDSIDE-".length))
+        assertEquals(0.318f, table.widthMeters, 0.0001f)
     }
 
     @Test
@@ -731,24 +797,28 @@ class SceneSurfaceAnalyzerTest {
         )
         assertEquals(0.05f, snapped.effectivePivotMeters.x, 0.0001f)
         assertEquals(-1.42f, snapped.effectivePivotMeters.z, 0.0001f)
-        // Far museum table (>2.5 m) is refused: object never teleports / no display clamp.
+        // Far museum table (>2.5 m) is refused: the object never teleports, it stays in the air.
         val farSurface = DetectedSurfaceFixtures.nativePlaneTable().copy(
             centerXMeters = -8.34f,
             centerZMeters = -11.835f,
             elevationYMeters = 1.565f
         )
         val farSnapped = SpatialSpecReducer.reduce(
-            SpatialSpecState(detectedSurface = farSurface),
+            SpatialSpecState(detectedSurface = farSurface, surfaceViewerPoseAvailable = true),
             SpatialAction.SnapToSurface()
         )
         assertFalse(farSnapped.isNativeSurfaceDetected)
-        assertEquals(SurfacePlacementMode.REFERENCE_FALLBACK, farSnapped.surfacePlacementMode)
+        assertEquals(SurfacePlacementMode.FLOATING_STAGE, farSnapped.surfacePlacementMode)
         assertEquals(SurfaceSource.REFERENCE_FALLBACK, farSnapped.detectedSurface.source)
-        assertEquals(-0.02f, farSnapped.effectivePivotMeters.x, 0.001f)
-        assertEquals(-1.40f, farSnapped.effectivePivotMeters.z, 0.001f)
+        assertEquals(SpatialSpecState().effectivePivotMeters, farSnapped.effectivePivotMeters)
+        // Without any table, the reference one.
+        val noTable = SpatialSpecReducer.reduce(SpatialSpecState(), SpatialAction.SnapToSurface())
+        assertEquals(SurfacePlacementMode.REFERENCE_FALLBACK, noTable.surfacePlacementMode)
+        assertEquals(-0.02f, noTable.effectivePivotMeters.x, 0.001f)
+        assertEquals(-1.40f, noTable.effectivePivotMeters.z, 0.001f)
         assertEquals(
             1.14f + SceneSurfaceCatalog.BASE_COLLAR_BOTTOM_CLEARANCE_M,
-            farSnapped.effectivePivotMeters.y,
+            noTable.effectivePivotMeters.y,
             0.001f
         )
 
@@ -770,6 +840,46 @@ class SceneSurfaceAnalyzerTest {
         )
         assertEquals(SurfacePermissionState.GRANTED, granted.surfacePermissionState)
         assertEquals(2, granted.surfaceScanNonce)
+    }
+
+    /** What the app finds when it looks, once a second: is it active, is the access there, what does it already know? */
+    private class Look(val active: Boolean, val access: Boolean, val known: SurfacePermissionState)
+
+    /** The look that starts the search by itself, counted from 1; null when none does. */
+    private fun lookThatStartsTheSearch(vararg looks: Look): Int? = runBlocking {
+        var at = -1
+        val given = SceneAccessWatch.awaitGranted(
+            known = { at++; if (at < looks.size) looks[at].known else SurfacePermissionState.GRANTED },
+            active = { looks[at].active },
+            access = { looks[at].access },
+            lookEveryMs = 1L
+        )
+        if (given) at + 1 else null
+    }
+
+    @Test
+    fun accessGivenLaterInTheSettingsStartsOneSearch() {
+        val denied = SurfacePermissionState.DENIED
+        val refused = Look(active = true, access = false, known = denied)
+        assertNull("refused, nothing changes", lookThatStartsTheSearch(refused, refused, refused))
+        // PICO OS keeps the app active behind its settings window: no event tells the way back.
+        assertEquals("allowed while the app stays active", 3, lookThatStartsTheSearch(refused, refused, Look(true, true, denied)))
+        assertEquals(
+            "allowed while the app is paused: on the way back",
+            4,
+            lookThatStartsTheSearch(refused, Look(false, false, denied), Look(false, true, denied), Look(true, true, denied))
+        )
+
+        // The system window: the app is paused while it asks, and its answer arrives before the app is active again.
+        val asked = SurfacePermissionState.NOT_REQUESTED
+        assertNull(
+            "allowed in the window: its answer starts the only search",
+            lookThatStartsTheSearch(
+                Look(true, false, asked), Look(false, false, asked), Look(false, true, asked), Look(true, true, SurfacePermissionState.GRANTED)
+            )
+        )
+        // Access given on an earlier day: the first search of the app is already on its way.
+        assertNull(lookThatStartsTheSearch(Look(true, true, asked), Look(true, true, asked), Look(true, true, asked)))
     }
 }
 
