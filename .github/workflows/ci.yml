@@ -23,7 +23,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Build debug APK and run unit tests
         run: ./gradlew testDebugUnitTest testReleaseUnitTest assembleDebug --no-daemon
