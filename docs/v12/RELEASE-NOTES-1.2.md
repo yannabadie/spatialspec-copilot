@@ -14,7 +14,7 @@ Version 1.1 was signed two days earlier and never released on its own. If you kn
 - **Three requests without a number**, ready to press, such as "A gloved hand must fit between the black box and the blue column." The AI chooses the distance, and the card says it first: `The AI assumed 100 mm for a gloved hand.` Their recorded answers need no network.
 - **A refusal says how far the design goes.** For 110 mm under the LiDAR: `83.0 mm is the most this design allows: box 70 mm lower, LiDAR 8 mm higher.`
 
-To see all this, [watch the film (2:06)](https://youtu.be/w9ysM4ugAxo). To try it, follow the [guide for judges](../JUDGE-TEST-GUIDE.md).
+To see all this, [watch the film (2:29)](https://youtu.be/_UdEU0-RAFw). To try it, follow the [guide for judges](../JUDGE-TEST-GUIDE.md).
 
 ## What changes when you install it
 

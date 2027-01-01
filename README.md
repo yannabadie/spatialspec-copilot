@@ -1,14 +1,15 @@
 ![A docking module near the edge of a coffee table, in PICO Emulator 6.3.1, under a red sign: NOT HERE. The answer is right. The place is not. The black box would go 6.5 cm past the usable edge: that piece is red, and a white arrow shows which way to slide the module. Above, the words: The AI proposes. The ruler decides.](docs/pictures/cover.jpg)
 
 # SpatialSpec Copilot
-
 **AI says yes. Your table says: NOT HERE.**
 
 A five-part docking module stands on your own coffee table, at true size. It fits. But the cable beside its black box needs 30 mm to bend, and it has 19.5.
 
 Pull the box, and the number follows your hand. Or say what must be possible: "A gloved hand must fit between the black box and the blue column." The AI chooses how much room a hand needs, and proposes a move in millimetres. The app measures that move on your table. Too close to the edge, it answers `NOT HERE`: the answer is right, the place is not. Slide the module, and the same answer passes.
 
-**[Watch the film (2:06)](https://youtu.be/w9ysM4ugAxo) · [Install the app](https://github.com/yannabadie/spatialspec-copilot/releases/tag/v1.2) · [Guide for judges](docs/JUDGE-TEST-GUIDE.md) · [Privacy](PRIVACY.md)**
+It is made for a design reviewer. Before you approve a change, you see at true size whether the gaps are right, and whether the module still has room where it stands.
+
+**[Watch the film (2:29)](https://youtu.be/_UdEU0-RAFw) · [Install the app](https://github.com/yannabadie/spatialspec-copilot/releases/tag/v1.2) · [Guide for judges](docs/JUDGE-TEST-GUIDE.md) · [Privacy](PRIVACY.md)**
 
 Made for the Pico Space Program, in Kotlin, with PICO Spatial SDK 6.3.4. Tested in PICO Emulator 6.3.1 only: no physical headset has run it yet.
 
@@ -64,7 +65,7 @@ One thing the app cannot check is the meaning of your sentence. If Gemini measur
 
 ## How AI agents built it
 
-One agent wrote, another reviewed, a third ran the app in the emulator, each in its own git worktree. Every test was green, and the app was still wrong. Five of the 17 problems they caught in each other's work:
+AI agents wrote the app, and one person directed them: [what that person decided](docs/ENGINEERING-NOTES.md#what-the-person-decided). One agent wrote, another reviewed, a third ran the app in the emulator, each in its own git worktree. Every test was green, and the app was still wrong. Five of the 17 problems they caught in each other's work:
 
 - The outline of the table was drawn 25.6 cm off. An agent saw it by checking screenshots against the room's own data: the television and the table.
 - "Do not apply Rev B" applied Rev B.
